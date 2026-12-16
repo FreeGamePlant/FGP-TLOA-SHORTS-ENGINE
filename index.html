@@ -173,7 +173,9 @@ ATOM.WEB: OxigenioA, 1, HidrogenioA`;
     ctx.drawImage(img,1080-w-24,1920-h-24,w,h);
   }
   function render(){
-    drawBase();drawAtoms();
+    drawBase();
+    if(!$('master-front').checked)drawMaster();
+    drawAtoms();
     if($('master-front').checked)drawMaster();
     $('atom-count').textContent=state.atoms.length;
     $('bond-count').textContent=state.bonds.reduce((n,b)=>n+b.targets.length,0);
@@ -205,7 +207,9 @@ ATOM.WEB: OxigenioA, 1, HidrogenioA`;
       }
     }
     state.atoms=[...atoms.values()];
-    state.bonds=webs.length?webs:strings.map(s=>({...s,count:1}));
+    state.bonds=webs;
+    const missingWebs=strings.filter(st=>!webs.some(w=>w.from===st.from));
+    if(missingWebs.length)errors.push('ATOM.WEB obrigatório após ATOM.STRING para: '+missingWebs.map(x=>x.from).join(', ')+'.');
     const missing=state.bonds.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
     if(missing.length)errors.push('Identificadores não encontrados: '+[...new Set(missing)].join(', '));
     $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(errors.length?'!':'✓')+'</span><span>'+(errors.length?errors.join(' '):'Comandos interpretados. '+state.atoms.length+' átomo(s) e '+state.bonds.length+' grupo(s) de ligação.')+'</span>';
