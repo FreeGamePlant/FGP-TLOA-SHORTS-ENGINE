@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1b">
   <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
-  <title>FGP TLOA Shorts Engine · v0.2.0</title>
+  <title>FGP TLOA Shorts Engine · v0.3.0</title>
   <style>
     :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -27,7 +27,7 @@
     <a class="brand" href="./" aria-label="FGP TLOA Shorts Engine">
       <span class="brand-mark">FGP</span><span class="brand-copy"><strong>TLOA SHORTS ENGINE</strong><small>FREE GAME PLANT · ATOMIC MEDIA WORKSHOP</small></span>
     </a>
-    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.2.0</span></div>
+    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.3.0</span></div>
   </header>
   <section class="hero">
     <div class="hero-copy"><p class="eyebrow">FGP AUDIOVISUAL SYSTEM · THE LIFE OF ATOMS</p><h1>Ciência em camadas.<br><span>Átomos em cena.</span></h1><p>Monte cenas, combine fundos, dê vida ao Master Flower e construa representações gráficas dos átomos — tudo em um único estúdio vertical.</p></div>
@@ -96,7 +96,7 @@
   </section>
 
   <div class="modal-backdrop" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title"><div class="modal-card"><div class="modal-head"><h3 id="video-modal-title">Gerenciar vídeos importados</h3><button class="modal-close" id="close-video-modal" type="button">Fechar</button></div><p class="muted">Excluir um vídeo remove seu ID temporário desta sessão. Roteiros que o utilizarem precisarão ser atualizados.</p><div id="video-modal-list"></div></div></div>
-  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.2.0</span></footer>
+  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.3.0</span></footer>
 </div>
 <script>
 (() => {
@@ -121,71 +121,139 @@ ATOM.POS: 190,0
 ATOM.STRING: OxigenioA, HidrogenioA
 ATOM.WEB: OxigenioA, 1, HidrogenioA
 GRAFHICA.CLOSE`;
+  // Renderização pixel art: fundo espacial limpo, núcleo em partículas e órbitas 3D.
+  const PIXEL = 6;
+  const clock = { time: 0, last: 0 };
+  const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+  const snap = v=>Math.round(v/PIXEL)*PIXEL;
+  function pixelBall(x,y,r,fill,outline=null){
+    x=snap(x);y=snap(y);r=Math.max(PIXEL,Math.round(r/PIXEL)*PIXEL);
+    const steps=Math.max(3,Math.ceil(r/PIXEL));
+    ctx.fillStyle=fill;
+    for(let row=-steps;row<=steps;row++){
+      const half=Math.floor(Math.sqrt(Math.max(0,steps*steps-row*row)));
+      ctx.fillRect(x-half*PIXEL,y+row*PIXEL,(half*2+1)*PIXEL,PIXEL);
+    }
+    if(outline){
+      ctx.strokeStyle=outline;ctx.lineWidth=PIXEL;
+      ctx.strokeRect(x-r,y-r,r*2,r*2);
+    }
+    // brilho em degraus para dar volume sem abandonar o pixel art
+    ctx.fillStyle='#ffffff55';
+    ctx.fillRect(x-r*.42,y-r*.48,PIXEL*2,PIXEL);
+    ctx.fillRect(x-r*.48,y-r*.32,PIXEL,PIXEL*2);
+  }
   function drawBase(){
-    ctx.fillStyle='#101817';ctx.fillRect(0,0,1080,1920);
-    if($('background-visible').checked && state.backgroundImage){
-      const img=state.backgroundImage, mode=$('background-mode').value;
-      let w=1080,h=1920,x=0,y=0;
-      if(mode==='contain'){const s=Math.min(1080/img.width,1920/img.height);w=img.width*s;h=img.height*s;x=(1080-w)/2;y=(1920-h)/2}
-      else if(mode==='center'){w=img.width;h=img.height;x=(1080-w)/2;y=(1920-h)/2}
-      else {const s=Math.max(1080/img.width,1920/img.height);w=img.width*s;h=img.height*s;x=(1080-w)/2;y=(1920-h)/2}
-      ctx.drawImage(img,x,y,w,h);
-    } else {
-      ctx.fillStyle='#17241f';ctx.fillRect(0,0,1080,1920);
-      ctx.strokeStyle='#34504355';ctx.lineWidth=2;
-      for(let x=0;x<=1080;x+=90){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1920);ctx.stroke()}
-      for(let y=0;y<=1920;y+=90){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1080,y);ctx.stroke()}
-      ctx.fillStyle='#d7ed8b22';ctx.beginPath();ctx.arc(540,960,340,0,Math.PI*2);ctx.fill();
+    const g=ctx.createLinearGradient(0,0,1080,1920);
+    g.addColorStop(0,'#071a3c');g.addColorStop(.48,'#0b2d63');g.addColorStop(1,'#06152f');
+    ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
+    // Sem estrelas: apenas um gradiente azul espacial discreto.
+    const glow=ctx.createRadialGradient(540,850,80,540,850,1050);
+    glow.addColorStop(0,'#2762a522');glow.addColorStop(1,'#06152f00');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1080,1920);
+  }
+  function orbitPoint(theta,rx,ry,rotation,tilt){
+    const u=rx*Math.cos(theta),v=ry*Math.sin(theta);
+    const c=Math.cos(rotation),s=Math.sin(rotation),ct=Math.cos(tilt),st=Math.sin(tilt);
+    return {x:u*c-v*ct*s,y:u*s+v*ct*c,z:v*st};
+  }
+  function drawOrbit(atom,index,now,front){
+    const cx=540+atom.x,cy=960+atom.y+atom.floatY,base=112+index*25;
+    const rotation=now*(.00013+index*.000025)+atom.phase+index*.82;
+    const tilt=.38+Math.sin(now*.00032+atom.phase+index)*.38;
+    const rx=base,ry=base*(.60+index*.025),segments=100;
+    ctx.beginPath();
+    for(let i=0;i<=segments;i++){
+      const p=orbitPoint(i/segments*Math.PI*2,rx,ry,rotation,tilt);
+      const x=snap(cx+p.x),y=snap(cy+p.y);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='#80caff55';ctx.lineWidth=PIXEL;ctx.setLineDash([PIXEL*2,PIXEL*2]);ctx.stroke();ctx.setLineDash([]);
+    const electrons=Math.max(0,atom.e);
+    for(let i=0;i<electrons;i++){
+      const theta=(now*(.0011/(1+index*.18))+i*Math.PI*2/Math.max(1,electrons)+atom.phase+index*.9);
+      const p=orbitPoint(theta,rx,ry,rotation,tilt);
+      if((p.z>=0)!==front)continue;
+      const ex=cx+p.x,ey=cy+p.y;
+      const size=front?12:10;
+      pixelBall(ex,ey,size,'#73d9ff','#174f91');
+      ctx.fillStyle='#06264b';ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('-',snap(ex),snap(ey)+1);
     }
   }
-  function drawAtoms(){
+  function drawNucleus(atom){
+    const cx=540+atom.x,cy=960+atom.y+atom.floatY;
+    const total=atom.p+atom.n;
+    if(!total)return;
+    const radius=clamp(22+Math.sqrt(total)*7,28,104);
+    // Partículas compactadas em um núcleo de distribuição pseudoaleatória estável.
+    for(let i=0;i<total;i++){
+      const angle=i*2.399963229728653+atom.phase;
+      const spread=Math.sqrt((i+.5)/total)*radius*.78;
+      const x=cx+Math.cos(angle)*spread,y=cy+Math.sin(angle)*spread;
+      const proton=i<atom.p;
+      const pr=clamp(13-Math.sqrt(total)*.35,7,13);
+      pixelBall(x,y,pr,proton?'#267fe8':'#929eae',proton?'#123d87':'#465363');
+      ctx.fillStyle=proton?'#071f55':'#26313d';
+      ctx.font='bold 16px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(proton?'+':'n',snap(x),snap(y)+1);
+    }
+  }
+  function drawAtoms(now){
     if(!$('graphics-visible').checked)return;
     const byName=new Map(state.atoms.map(a=>[a.name,a]));
+    // Ligações ficam atrás dos núcleos.
     state.bonds.forEach(b=>{
-      const a=byName.get(b.from), targets=b.targets;
-      if(!a)return;
-      targets.forEach(name=>{
+      const a=byName.get(b.from);if(!a)return;
+      b.targets.forEach(name=>{
         const t=byName.get(name);if(!t)return;
-        const x1=540+a.x,y1=960+a.y,x2=540+t.x,y2=960+t.y;
+        const x1=540+a.x,y1=960+a.y+a.floatY,x2=540+t.x,y2=960+t.y+t.floatY;
         const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,px=-dy/len,py=dx/len;
-        ctx.strokeStyle='#d7ed8b';ctx.lineWidth=8;ctx.lineCap='round';
-        for(let i=0;i<b.count;i++){const offset=(i-(b.count-1)/2)*15;ctx.beginPath();ctx.moveTo(x1+px*offset,y1+py*offset);ctx.lineTo(x2+px*offset,y2+py*offset);ctx.stroke()}
+        ctx.strokeStyle='#9bdcff';ctx.lineWidth=PIXEL*2;
+        for(let i=0;i<b.count;i++){
+          const offset=(i-(b.count-1)/2)*18;
+          ctx.beginPath();ctx.moveTo(snap(x1+px*offset),snap(y1+py*offset));
+          ctx.lineTo(snap(x2+px*offset),snap(y2+py*offset));ctx.stroke();
+        }
       });
     });
-    state.atoms.forEach(a=>{
-      const x=540+a.x,y=960+a.y,r=62;
-      ctx.save();ctx.shadowColor='#a7e3bd66';ctx.shadowBlur=28;
-      ctx.fillStyle='#203d31';ctx.strokeStyle='#a7e3bd';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
-      const total=Math.max(1,a.p+a.n);
-      for(let i=0;i<Math.min(total,40);i++){
-        const ang=i*2.399,rad=total<8?14:22+(i%3)*9;
-        ctx.fillStyle=i<a.p?'#e58b75':'#e7bd70';ctx.beginPath();ctx.arc(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad,7,0,Math.PI*2);ctx.fill();
-      }
-      const e=Math.min(a.e,24);
-      for(let i=0;i<e;i++){
-        const angle=(Math.PI*2*i/Math.max(1,e))-Math.PI/2;
-        const orbit=92+(Math.floor(i/8)*22);
-        ctx.strokeStyle='#a7e3bd66';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,orbit,orbit*.62,0,0,Math.PI*2);ctx.stroke();
-        ctx.fillStyle='#d7ed8b';ctx.beginPath();ctx.arc(x+Math.cos(angle)*orbit,y+Math.sin(angle)*orbit*.62,8,0,Math.PI*2);ctx.fill();
-      }
-      ctx.fillStyle='#f1f4e8';ctx.textAlign='center';ctx.font='bold 24px system-ui';ctx.fillText(a.name,x,y+105);
-      ctx.fillStyle='#c0d2c4';ctx.font='18px system-ui';ctx.fillText('P '+a.p+'  N '+a.n+'  E '+a.e,x,y+133);
+    state.atoms.forEach((a,index)=>{
+      // Flutuação individual, pequena e defasada entre os átomos.
+      a.floatY=Math.sin(now*.00125+(a.phase||0))*13;
+      const shells=Math.max(1,Math.ceil(a.e/8));
+      for(let shell=0;shell<shells;shell++)drawOrbit(a,shell,now,false);
+      drawNucleus(a);
+      for(let shell=0;shell<shells;shell++)drawOrbit(a,shell,now,true);
+      const x=540+a.x,y=960+a.y+a.floatY;
+      ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      ctx.fillStyle='#e6f4ff';ctx.font='bold 25px monospace';
+      ctx.fillText(a.name,snap(x),snap(y+142));
+      ctx.fillStyle='#9fc8ed';ctx.font='bold 18px monospace';
+      ctx.fillText('P '+a.p+'  N '+a.n+'  E '+a.e,snap(x),snap(y+170));
     });
   }
   function drawMaster(){
     if(!$('master-visible').checked||!state.masterImage)return;
     const img=state.masterImage,scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
+    ctx.imageSmoothingEnabled=false;
     ctx.drawImage(img,1080-w-24,1920-h-24,w,h);
   }
-  function render(){
+  function render(now=clock.time){
+    ctx.imageSmoothingEnabled=false;
     drawBase();
     if(!$('master-front').checked)drawMaster();
-    drawAtoms();
+    drawAtoms(now);
     if($('master-front').checked)drawMaster();
     $('atom-count').textContent=state.atoms.length;
     $('bond-count').textContent=state.bonds.reduce((n,b)=>n+b.targets.length,0);
     $('stage-placeholder').classList.toggle('hidden',!!(state.atoms.length||state.backgroundImage||state.masterImage));
     $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
+  }
+  function animate(timestamp){
+    if(!clock.last)clock.last=timestamp;
+    clock.time=timestamp;
+    if(state.atoms.length)render(timestamp);
+    requestAnimationFrame(animate);
   }
   function parse(){
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
@@ -245,7 +313,7 @@ GRAFHICA.CLOSE`;
     for(const st of strings){const web=webs.find(w=>w.from===st.from);if(!web)issue(st.line,'ATOM.WEB obrigatório após ATOM.STRING para '+st.from+'.');else if(st.targets.some(t=>!web.targets.includes(t)))issue(st.line,'ATOM.WEB não contém todos os destinos de ATOM.STRING.')}
     const missing=webs.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
     if(missing.length)issue(webs.find(b=>[b.from,...b.targets].some(n=>!atoms.has(n))).line,'Identificadores não encontrados: '+[...new Set(missing)].join(', ')+'.');
-    state.atoms=[...atoms.values()];state.bonds=webs;state.timeline=timeline;
+    state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
     $('script-input').value=rawLines.map((line,i)=>annotations.has(i)?line+' //erro de sintaxe':line).join('\n');
     const unique=[...new Set(errors)];
     $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(unique.length?'!':'✓')+'</span><span>'+(unique.length?unique.join(' '):'Comandos interpretados em cascata. '+state.atoms.length+' átomo(s), '+state.bonds.length+' grupo(s) de ligação e '+timeline.length+' bloco(s) audiovisual(is).')+'</span>';
@@ -291,6 +359,7 @@ GRAFHICA.CLOSE`;
   $('video-assets').addEventListener('click',e=>{const b=e.target.closest('[data-delete-video]');if(b)deleteVideo(Number(b.dataset.deleteVideo))});
   renderVideoLibrary();
   render();
+  requestAnimationFrame(animate);
 })();
 </script>
 </body>
