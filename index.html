@@ -53,9 +53,9 @@
         <div class="preview-layout">
           <div><div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia vertical da composição TLOA"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">✦</span><strong>TLOA MEDIA ENGINE</strong><small>Carregue assets ou analise a gráfica</small></div></div><div class="preview-caption"><span id="scene-status">CENA EM ESPERA</span><span>1080 × 1920</span></div></div>
           <div class="preview-side">
-            <div class="transport"><button class="button button-primary" id="refresh-preview">↻ Atualizar prévia</button><button class="button button-quiet" id="clear-preview">Limpar</button></div>
+            <div class="transport"><button class="button button-primary" id="refresh-preview">↻ Atualizar prévia</button><button class="button button-gold" id="play-timeline">▶ Reproduzir roteiro</button><button class="button button-quiet" id="clear-preview">Limpar</button></div>
             <div class="stat-grid"><div class="stat-card"><small>ÁTOMOS</small><strong id="atom-count">0</strong></div><div class="stat-card"><small>LIGAÇÕES</small><strong id="bond-count">0</strong></div></div>
-            <div class="asset-card"><span class="asset-icon">✿</span><div><strong>MASTER FLOWER DINÂMICO</strong><p id="master-status">Nenhuma expressão carregada. Use o Asset Workshop.</p></div></div>
+            <div class="asset-card"><span class="asset-icon">✿</span><div><strong>MASTER FLOWER DINÂMICO</strong><p id="master-status">Biblioteca integrada: ASK e SILENT. Use os comandos do roteiro para selecionar expressões.</p></div></div>
             <div class="asset-card"><span class="asset-icon">▧</span><div><strong>CAMADA DE FUNDO</strong><p id="background-status">Sem fundo personalizado — prévia em modo gráfico.</p></div></div>
             <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Esta primeira versão estabelece o estúdio, a prévia vertical e o carregamento de assets. O renderizador de vídeo será conectado nas próximas etapas.</p><button class="button button-export" disabled>Renderização · em desenvolvimento</button><small class="export-footnote">A prévia gráfica já pode ser atualizada pelo editor.</small></div>
           </div>
@@ -68,7 +68,7 @@
   <section class="tab-panel" id="tab-assets">
     <section class="panel">
       <div class="panel-heading"><div><p class="eyebrow">CHARACTER & BACKGROUND LIBRARY</p><h2>Asset Workshop</h2></div><span class="resolution-pill">IMPORTAÇÃO LOCAL</span></div>
-      <p class="section-copy">Selecione a pasta de expressões do Master Flower e imagens de fundo. Os arquivos são carregados localmente no navegador; nada é enviado para um servidor.</p>
+      <p class="section-copy">As expressões oficiais do Master Flower são carregadas automaticamente de <code>masterflower/ask/</code> e <code>masterflower/silent/</code>. Arquivos locais adicionais continuam disponíveis como assets temporários.</p>
       <div class="section-grid">
         <div class="setting-card"><p class="eyebrow">MASTER FLOWER</p><h3>Biblioteca de expressões</h3><div class="field"><label for="master-folder">Pasta do Master Flower</label><input id="master-folder" type="file" accept="image/*" multiple webkitdirectory directory></div><div class="field"><label for="master-single">Ou selecionar arquivos</label><input id="master-single" type="file" accept="image/*" multiple></div><label class="checkline"><input id="master-visible" type="checkbox" checked> Exibir Master Flower na prévia</label><label class="checkline"><input id="master-front" type="checkbox" checked> Master Flower na camada frontal</label><div class="asset-list" id="master-assets"><span class="muted">Nenhuma expressão importada.</span></div></div>
         <div class="setting-card"><p class="eyebrow">BACKGROUND</p><h3>Fundos e cenários</h3><div class="field"><label for="background-file">Imagem de fundo</label><input id="background-file" type="file" accept="image/*"></div><div class="field"><label for="background-mode">Modo de exibição</label><select id="background-mode"><option value="cover">Preencher a tela</option><option value="contain">Manter imagem inteira</option><option value="center">Centralizar sem corte adaptativo</option></select></div><label class="checkline"><input id="background-visible" type="checkbox" checked> Exibir fundo na prévia</label><div class="asset-list" id="background-assets"><span class="muted">Nenhum fundo importado.</span></div></div>
@@ -96,15 +96,48 @@
   </section>
 
   <div class="modal-backdrop" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title"><div class="modal-card"><div class="modal-head"><h3 id="video-modal-title">Gerenciar vídeos importados</h3><button class="modal-close" id="close-video-modal" type="button">Fechar</button></div><p class="muted">Excluir um vídeo remove seu ID temporário desta sessão. Roteiros que o utilizarem precisarão ser atualizados.</p><div id="video-modal-list"></div></div></div>
-  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.4.0</span></footer>
+  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.5.0</span></footer>
 </div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
+  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', whiteMoment: false, playing: false, playTimer: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
+  const MASTER_ASSETS = [
+    ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
+    ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
+    ['ask','normal','masterflower/ask/normal.png'],
+    ['ask','segurando_cafe','masterflower/ask/segurando_cafe.png'],
+    ['silent','apontando_pra_cima','masterflower/silent/apontando_pra_cima.png'],
+    ['silent','braços_cruzados','masterflower/silent/braços_cruzados.png'],
+    ['silent','normal','masterflower/silent/normal.png'],
+    ['silent','segurando_cafe','masterflower/silent/segurando_café.png'],
+    ['silent','tomando_cafe','masterflower/silent/tomando_cafe.png']
+  ];
+  const normalizeExpression = value => String(value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  function preloadMasterLibrary(){
+    MASTER_ASSETS.forEach(([mode,expression,path])=>{
+      const img=new Image();
+      img.onload=()=>{state.masterLibrary[mode].set(normalizeExpression(expression),img);if(mode==='silent'&&expression==='normal'&&!state.masterActiveImage){state.masterActiveImage=img;state.masterImage=img;render()}};
+      img.onerror=()=>{console.warn('Não foi possível carregar asset do Master Flower:',path)};
+      img.src=path;
+    });
+  }
+  function selectMasterExpression(mode,expression){
+    const key=normalizeExpression(expression),img=state.masterLibrary[mode]?.get(key);
+    if(!img){$('master-status').textContent='Expressão ainda não carregada: '+mode+'.'+expression;return false}
+    state.masterMode=mode;state.masterExpression=key;state.masterActiveImage=img;state.masterImage=img;
+    $('master-status').textContent='Expressão ativa: '+mode+'.'+key;
+    return true;
+  }
+  function applyMasterEvent(event){
+    if(event.action==='open'){state.masterVisible=true;if(!state.masterActiveImage)selectMasterExpression('silent','normal')}
+    else if(event.action==='ocult'){state.masterVisible=false}
+    else if(event.action==='direction'){state.masterDirection=event.direction}
+    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;selectMasterExpression(event.action,event.expression)}
+    render();
+  }
   const example = `GRAFHICA.OPEN
-GRAFHICA.DURATION: 10
 
 ATOM.NAME: Oxigenio
 ATOM.P: 8
@@ -153,6 +186,7 @@ GRAFHICA.CLOSE`;
     ctx.fillRect(x-r*.48,y-r*.32,PIXEL,PIXEL*2);
   }
   function drawBase(){
+    if(state.whiteMoment){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1920);return}
     const g=ctx.createLinearGradient(0,0,1080,1920);
     g.addColorStop(0,'#071a3c');g.addColorStop(.48,'#0b2d63');g.addColorStop(1,'#06152f');
     ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
@@ -246,10 +280,12 @@ GRAFHICA.CLOSE`;
     });
   }
   function drawMaster(){
-    if(!$('master-visible').checked||!state.masterImage)return;
-    const img=state.masterImage,scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
+    if(!$('master-visible').checked||!state.masterVisible)return;
+    const img=state.masterActiveImage||state.masterImage;if(!img)return;
+    const scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
+    const x=state.masterDirection==='ESC'?24:1080-w-24;
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(img,1080-w-24,1920-h-24,w,h);
+    ctx.drawImage(img,x,1920-h-24,w,h);
   }
   function render(now=clock.time){
     ctx.imageSmoothingEnabled=false;
@@ -259,7 +295,7 @@ GRAFHICA.CLOSE`;
     if($('master-front').checked)drawMaster();
     $('atom-count').textContent=state.atoms.length;
     $('bond-count').textContent=state.bonds.reduce((n,b)=>n+b.targets.length,0);
-    $('stage-placeholder').classList.toggle('hidden',!!(state.atoms.length||state.backgroundImage||state.masterImage));
+    $('stage-placeholder').classList.toggle('hidden',!!(state.atoms.length||state.backgroundImage||state.masterActiveImage||state.masterImage||state.whiteMoment));
     $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
   }
   function animate(timestamp){
@@ -272,7 +308,7 @@ GRAFHICA.CLOSE`;
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
-    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection=null;
+    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection='DIR';
     const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
     const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
     const durationValue=(value)=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:null};
@@ -282,7 +318,7 @@ GRAFHICA.CLOSE`;
         const type=line==='GRAFHICA.OPEN'?'GRAFHICA':line==='VIDEO.OPEN'?'VIDEO':'WHITE.MOMENT';
         if(block){issue(i,line+' não pode ser aberto enquanto '+block+' está aberto.');continue}
         block=type;current=null;videoId=null;
-        timeline.push({type:type.toLowerCase(),line:i+1});continue;
+        timeline.push({type:'block-open',block:type,line:i+1});continue;
       }
       if(['GRAFHICA.CLOSE','VIDEO.CLOSE','WHITE.MOMENT.CLOSE'].includes(line)){
         const type=line==='GRAFHICA.CLOSE'?'GRAFHICA':line==='VIDEO.CLOSE'?'VIDEO':'WHITE.MOMENT';
@@ -292,6 +328,7 @@ GRAFHICA.CLOSE`;
           else {const clip=videoById.get(String(videoId));timeline[timeline.length-1].videoId=videoId;timeline[timeline.length-1].duration=clip?.duration??null}
         }
         // GRAFHICA e WHITE.MOMENT não possuem duração própria.
+        timeline.push({type:'block-close',block:type,line:i+1});
         block=null;current=null;continue;
       }
       if(/^GRAFHICA\s*:/.test(line)){issue(i,'Comando antigo GRAFHICA: substituído por GRAFHICA.OPEN.');continue}
@@ -303,7 +340,6 @@ GRAFHICA.CLOSE`;
         if(block){issue(i,'DURATION é universal e deve ser declarado fora de blocos OPEN/CLOSE.');continue}
         if(!m||durationValue(m[1])===null){issue(i,'DURATION exige um valor positivo em segundos.');continue}
         if(masterSpeaking){issue(i,'DURATION não pode interromper uma fala; use MASTERFLOWER.SILENT ou aguarde o fim de ASK.');continue}
-        if(!timeline.some(item=>item.type==='video')){issue(i,'DURATION é destinado a intervalos em que um vídeo está sendo exibido.');continue}
         timeline.push({type:'duration',duration:Number(m[1]),masterVisible,masterMode:'silent',line:i+1});continue;
       }
       if(line==='MASTERFLOWER.OPEN'){
@@ -321,13 +357,14 @@ GRAFHICA.CLOSE`;
         masterDirection=m[1];timeline.push({type:'masterflower',action:'direction',direction:masterDirection,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.ASK.')||line.startsWith('MASTERFLOWER.SILENT.')){
-        const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.([A-Za-z0-9_-]+)\s*:\s*(\d+(?:\.\d+)?)$/);
+        const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.(.+?)\s*:\s*(\d+(?:\.\d+)?)$/u);
         if(block){issue(i,'Comandos MASTERFLOWER devem ficar fora de blocos.');continue}
         if(!m||durationValue(m[3])===null){issue(i,'Use MASTERFLOWER.ASK.EXPRESSAO: segundos ou MASTERFLOWER.SILENT.EXPRESSAO: segundos, com duração positiva.');continue}
-        const action=m[1]==='ASK'?'ask':'silent';
+        const action=m[1]==='ASK'?'ask':'silent',expression=m[2].trim();
         if(!masterVisible){issue(i,'Master Flower está oculto. Use MASTERFLOWER.OPEN antes de ASK ou SILENT.');continue}
+        if(!MASTER_ASSETS.some(([mode,name])=>mode===action&&normalizeExpression(name)===normalizeExpression(expression))){issue(i,'Expressão não encontrada na pasta masterflower/'+action+': '+expression+'.');continue}
         masterSpeaking=action==='ask';
-        timeline.push({type:'masterflower',action,expression:m[2],duration:Number(m[3]),visible:true,direction:masterDirection,line:i+1});continue;
+        timeline.push({type:'masterflower',action,expression,duration:Number(m[3]),visible:true,direction:masterDirection,line:i+1});continue;
       }
       if(line.startsWith('VIDEO.ID')){
         const m=line.match(/^VIDEO\.ID\s*:\s*(\d+)$/);
@@ -358,10 +395,37 @@ GRAFHICA.CLOSE`;
     const missing=webs.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
     if(missing.length)issue(webs.find(b=>[b.from,...b.targets].some(n=>!atoms.has(n))).line,'Identificadores não encontrados: '+[...new Set(missing)].join(', ')+'.');
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
+    state.masterVisible=masterVisible;state.masterDirection=masterDirection;
+    const lastMaster=timeline.filter(item=>item.type==='masterflower'&&['ask','silent','open','ocult','direction'].includes(item.action)).at(-1);
+    if(lastMaster)applyMasterEvent(lastMaster);else render();
     $('script-input').value=rawLines.map((line,i)=>annotations.has(i)?line+' //erro de sintaxe':line).join('\n');
     const unique=[...new Set(errors)];
     $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(unique.length?'!':'✓')+'</span><span>'+(unique.length?unique.join(' '):'Comandos interpretados em cascata. '+state.atoms.length+' átomo(s), '+state.bonds.length+' grupo(s) de ligação e '+timeline.length+' evento(s) de roteiro.')+'</span>';
     $('diagnostics').style.borderColor=unique.length?'#9d6454':'#526c58';render();
+  }
+  function runTimeline(){
+    if(!state.timeline.length){$('diagnostics').innerHTML='<span class="diagnostic-icon">i</span><span>Analise um roteiro antes de reproduzi-lo.</span>';return}
+    if(state.playTimer)clearTimeout(state.playTimer);
+    state.playing=true;$('play-timeline').textContent='■ Parar roteiro';
+    let index=0;
+    const finish=()=>{state.playing=false;state.playTimer=null;$('play-timeline').textContent='▶ Reproduzir roteiro';$('scene-status').textContent='ROTEIRO CONCLUÍDO';render()};
+    const advance=()=>{
+      if(!state.playing)return;
+      if(index>=state.timeline.length){finish();return}
+      const event=state.timeline[index++];
+      if(event.type==='masterflower'){applyMasterEvent(event);if(event.duration){state.playTimer=setTimeout(advance,event.duration*1000);return}}
+      else if(event.type==='duration'){state.playTimer=setTimeout(advance,event.duration*1000);return}
+      else if(event.type==='block-open'&&event.block==='WHITE.MOMENT'){state.whiteMoment=true;render();requestAnimationFrame(()=>{if(state.playing)advance()});return}
+      else if(event.type==='block-close'&&event.block==='WHITE.MOMENT'){state.whiteMoment=false;render()}
+      else if(event.type==='block-open'&&event.block==='GRAFHICA'){$('scene-status').textContent='GRÁFICA TLOA'}
+      else if(event.type==='block-open'&&event.block==='VIDEO'){$('scene-status').textContent='BLOCO DE VÍDEO · PRÉVIA AINDA NÃO CONECTADA'}
+      render();requestAnimationFrame(()=>{if(state.playing)advance()});
+    };
+    advance();
+  }
+  function stopTimeline(){
+    state.playing=false;if(state.playTimer)clearTimeout(state.playTimer);state.playTimer=null;
+    $('play-timeline').textContent='▶ Reproduzir roteiro';state.whiteMoment=false;render();
   }
   function addFiles(files){
     state.masterFiles=[...state.masterFiles,...[...files].filter(f=>f.type.startsWith('image/'))];
@@ -390,6 +454,7 @@ GRAFHICA.CLOSE`;
   document.querySelectorAll('.tab-button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-button').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+btn.dataset.tab))}));
   $('example-script').addEventListener('click',()=>{$('script-input').value=example;parse()});
   $('analyze-script').addEventListener('click',parse);$('refresh-preview').addEventListener('click',()=>{parse();render()});
+  $('play-timeline').addEventListener('click',()=>state.playing?stopTimeline():(parse(),runTimeline()));
   $('clear-preview').addEventListener('click',()=>{state.atoms=[];state.bonds=[];render();$('diagnostics').innerHTML='<span class="diagnostic-icon">i</span><span>Prévia limpa.</span>'});
   $('master-folder').addEventListener('change',e=>addFiles(e.target.files));$('master-single').addEventListener('change',e=>addFiles(e.target.files));
   $('master-assets').addEventListener('click',e=>{const btn=e.target.closest('[data-master-index]');if(!btn)return;const file=state.masterFiles[Number(btn.dataset.masterIndex)],url=URL.createObjectURL(file),img=new Image();img.onload=()=>{state.masterImage=img;render();$('master-status').textContent='Expressão ativa: '+file.name};img.src=url});
@@ -402,6 +467,7 @@ GRAFHICA.CLOSE`;
   $('video-modal-list').addEventListener('click',e=>{const b=e.target.closest('[data-delete-video]');if(b)deleteVideo(Number(b.dataset.deleteVideo))});
   $('video-assets').addEventListener('click',e=>{const b=e.target.closest('[data-delete-video]');if(b)deleteVideo(Number(b.dataset.deleteVideo))});
   renderVideoLibrary();
+  preloadMasterLibrary();
   render();
   requestAnimationFrame(animate);
 })();
