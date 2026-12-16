@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', whiteMoment: false, playing: false, playTimer: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
+  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, whiteMoment: false, playing: false, playTimer: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -114,18 +114,18 @@
     ['silent','segurando_cafe','masterflower/silent/segurando_café.png'],
     ['silent','tomando_cafe','masterflower/silent/tomando_cafe.png']
   ];
-  const normalizeExpression = value => String(value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const normalizeExpression = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
   function preloadMasterLibrary(){
     MASTER_ASSETS.forEach(([mode,expression,path])=>{
       const img=new Image();
-      img.onload=()=>{state.masterLibrary[mode].set(normalizeExpression(expression),img);if(mode==='silent'&&expression==='normal'&&!state.masterActiveImage){state.masterActiveImage=img;state.masterImage=img;render()}};
+      img.onload=()=>{const key=normalizeExpression(expression);state.masterLibrary[mode].set(key,img);if(state.masterRequested&&state.masterRequested.mode===mode&&state.masterRequested.expression===key){state.masterActiveImage=img;state.masterImage=img;render()}else if(mode==='silent'&&expression==='normal'&&!state.masterActiveImage){state.masterActiveImage=img;state.masterImage=img;render()}};
       img.onerror=()=>{console.warn('Não foi possível carregar asset do Master Flower:',path)};
       img.src=path;
     });
   }
   function selectMasterExpression(mode,expression){
-    const key=normalizeExpression(expression),img=state.masterLibrary[mode]?.get(key);
-    if(!img){$('master-status').textContent='Expressão ainda não carregada: '+mode+'.'+expression;return false}
+    const key=normalizeExpression(expression);state.masterRequested={mode,expression:key};const img=state.masterLibrary[mode]?.get(key);
+    if(!img){$('master-status').textContent='Carregando expressão: '+mode+'.'+expression;return false}
     state.masterMode=mode;state.masterExpression=key;state.masterActiveImage=img;state.masterImage=img;
     $('master-status').textContent='Expressão ativa: '+mode+'.'+key;
     return true;
@@ -406,6 +406,8 @@ GRAFHICA.CLOSE`;
   function runTimeline(){
     if(!state.timeline.length){$('diagnostics').innerHTML='<span class="diagnostic-icon">i</span><span>Analise um roteiro antes de reproduzi-lo.</span>';return}
     if(state.playTimer)clearTimeout(state.playTimer);
+    state.masterVisible=false;state.whiteMoment=false;state.masterDirection='DIR';
+    selectMasterExpression('silent','normal');render();
     state.playing=true;$('play-timeline').textContent='■ Parar roteiro';
     let index=0;
     const finish=()=>{state.playing=false;state.playTimer=null;$('play-timeline').textContent='▶ Reproduzir roteiro';$('scene-status').textContent='ROTEIRO CONCLUÍDO';render()};
