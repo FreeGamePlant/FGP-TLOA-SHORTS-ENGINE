@@ -188,7 +188,7 @@ GRAFHICA.CLOSE`;
     $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
   }
   function parse(){
-    const rawLines=$('script-input').value.split(/\r?\n/);
+    const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
     let current=null, block=null, graphicsDuration=null, videoId=null;
