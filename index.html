@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1b">
   <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
-  <title>FGP TLOA Shorts Engine · v0.5.0</title>
+  <title>FGP TLOA Shorts Engine · v0.6.0</title>
   <style>
     :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -96,7 +96,7 @@
   </section>
 
   <div class="modal-backdrop" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title"><div class="modal-card"><div class="modal-head"><h3 id="video-modal-title">Gerenciar vídeos importados</h3><button class="modal-close" id="close-video-modal" type="button">Fechar</button></div><p class="muted">Excluir um vídeo remove seu ID temporário desta sessão. Roteiros que o utilizarem precisarão ser atualizados.</p><div id="video-modal-list"></div></div></div>
-  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.5.0</span></footer>
+  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.6.0</span></footer>
 </div>
 <script>
 (() => {
@@ -131,7 +131,7 @@
     return true;
   }
   function applyMasterEvent(event){
-    if(event.action==='open'){state.masterVisible=true;if(!state.masterActiveImage)selectMasterExpression('silent','normal')}
+    if(event.action==='open'){state.masterVisible=true;selectMasterExpression('silent','normal')}
     else if(event.action==='ocult'){state.masterVisible=false}
     else if(event.action==='direction'){state.masterDirection=event.direction}
     else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;selectMasterExpression(event.action,event.expression)}
