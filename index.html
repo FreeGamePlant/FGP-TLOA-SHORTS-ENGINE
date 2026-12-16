@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1b">
   <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
-  <title>FGP TLOA Shorts Engine · v0.1.0</title>
+  <title>FGP TLOA Shorts Engine · v0.2.0</title>
   <style>
     :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -18,6 +18,7 @@
     .footer{display:flex;justify-content:space-between;gap:12px;padding:22px 2px 0;margin-top:20px;border-top:1px solid #49605666;color:#82958a;font-size:9px;letter-spacing:.12em}.muted{color:var(--muted)}.wide{grid-column:1/-1}
     @media(max-width:980px){.workspace{grid-template-columns:1fr}.preview-layout{grid-template-columns:minmax(180px,.7fr) minmax(180px,1fr)}}
     @media(max-width:600px){.app-shell{padding:14px}.hero{padding:28px 0 22px}.hero-stamp{display:none}.preview-layout,.section-grid{grid-template-columns:1fr}.stage-wrap{max-width:240px}.editor-footer{align-items:stretch;flex-direction:column}.footer{flex-direction:column}.panel{padding:15px}textarea{min-height:330px}}
+    .video-library{margin-top:14px}.video-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.video-meta{min-width:0}.video-meta strong{display:block;color:var(--mint)}.video-meta small{color:var(--muted)}.modal-backdrop{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:18px;background:#050b09cc;backdrop-filter:blur(7px)}.modal-backdrop.open{display:grid}.modal-card{width:min(560px,100%);max-height:min(80vh,700px);overflow:auto;padding:20px;border:1px solid #526c58;border-radius:16px;background:#182521;box-shadow:0 25px 90px #000a}.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.modal-head h3{margin:0}.modal-close{border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:#263630;color:var(--text)}.delete-video{border:1px solid #9d6454;border-radius:8px;padding:6px 9px;background:#482b25;color:#ffd5c8;font-size:11px;font-weight:800}
   </style>
 </head>
 <body>
@@ -26,7 +27,7 @@
     <a class="brand" href="./" aria-label="FGP TLOA Shorts Engine">
       <span class="brand-mark">FGP</span><span class="brand-copy"><strong>TLOA SHORTS ENGINE</strong><small>FREE GAME PLANT · ATOMIC MEDIA WORKSHOP</small></span>
     </a>
-    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.1.0</span></div>
+    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.2.0</span></div>
   </header>
   <section class="hero">
     <div class="hero-copy"><p class="eyebrow">FGP AUDIOVISUAL SYSTEM · THE LIFE OF ATOMS</p><h1>Ciência em camadas.<br><span>Átomos em cena.</span></h1><p>Monte cenas, combine fundos, dê vida ao Master Flower e construa representações gráficas dos átomos — tudo em um único estúdio vertical.</p></div>
@@ -44,7 +45,7 @@
         <div class="panel-heading"><div><p class="eyebrow">TLOA SCRIPT EDITOR</p><h2>Roteiro de produção</h2></div><button class="button button-quiet" id="example-script">Carregar exemplo</button></div>
         <div class="toolbar"><span class="language-pill">● TLOA SCRIPT · RASCUNHO</span><span class="editor-hint">Uma instrução por linha</span></div>
         <textarea id="script-input" spellcheck="false" autocomplete="off" autocorrect="off" placeholder='GRAFHICA: "TLOA"&#10;ATOM.NAME: HidrogenioA&#10;ATOM.P: 1&#10;ATOM.N: 0&#10;ATOM.E: 1&#10;ATOM.POS: 0,0'></textarea>
-        <div class="editor-footer"><p>Comandos iniciais: <code>GRAFHICA</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
+        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>GRAFHICA.DURATION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
         <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Editor pronto. Aguardando roteiro.</span></div>
       </section>
       <section class="panel">
@@ -71,6 +72,7 @@
       <div class="section-grid">
         <div class="setting-card"><p class="eyebrow">MASTER FLOWER</p><h3>Biblioteca de expressões</h3><div class="field"><label for="master-folder">Pasta do Master Flower</label><input id="master-folder" type="file" accept="image/*" multiple webkitdirectory directory></div><div class="field"><label for="master-single">Ou selecionar arquivos</label><input id="master-single" type="file" accept="image/*" multiple></div><label class="checkline"><input id="master-visible" type="checkbox" checked> Exibir Master Flower na prévia</label><label class="checkline"><input id="master-front" type="checkbox" checked> Master Flower na camada frontal</label><div class="asset-list" id="master-assets"><span class="muted">Nenhuma expressão importada.</span></div></div>
         <div class="setting-card"><p class="eyebrow">BACKGROUND</p><h3>Fundos e cenários</h3><div class="field"><label for="background-file">Imagem de fundo</label><input id="background-file" type="file" accept="image/*"></div><div class="field"><label for="background-mode">Modo de exibição</label><select id="background-mode"><option value="cover">Preencher a tela</option><option value="contain">Manter imagem inteira</option><option value="center">Centralizar sem corte adaptativo</option></select></div><label class="checkline"><input id="background-visible" type="checkbox" checked> Exibir fundo na prévia</label><div class="asset-list" id="background-assets"><span class="muted">Nenhum fundo importado.</span></div></div>
+        <div class="setting-card"><p class="eyebrow">VIDEO LIBRARY</p><h3>Vídeos importados</h3><div class="field"><label for="video-files">Adicionar vídeos</label><input id="video-files" type="file" accept="video/*" multiple></div><p class="muted">Cada vídeo recebe um ID temporário nesta sessão. Use <code>VIDEO.ID: número</code> dentro de um bloco de vídeo.</p><div class="asset-list" id="video-assets"><span class="muted">Nenhum vídeo importado.</span></div><button class="button button-quiet" id="manage-videos" type="button">Gerenciar / excluir vídeos</button></div>
       </div>
       <div class="section-grid" style="margin-top:14px">
         <div class="setting-card"><p class="eyebrow">COMPOSITION</p><h3>Visibilidade das camadas</h3><label class="checkline"><input id="graphics-visible" type="checkbox" checked> Exibir gráfica atômica</label><p class="muted">O Master Flower poderá ser sobreposto à gráfica ou ocultado, sem alterar os dados dos átomos.</p></div>
@@ -93,14 +95,16 @@
     </section>
   </section>
 
-  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.1.0</span></footer>
+  <div class="modal-backdrop" id="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title"><div class="modal-card"><div class="modal-head"><h3 id="video-modal-title">Gerenciar vídeos importados</h3><button class="modal-close" id="close-video-modal" type="button">Fechar</button></div><p class="muted">Excluir um vídeo remove seu ID temporário desta sessão. Roteiros que o utilizarem precisarão ser atualizados.</p><div id="video-modal-list"></div></div></div>
+  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.2.0</span></footer>
 </div>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, backgroundImage: null, backgroundName: '' };
-  const example = `GRAFHICA: "TLOA"
+  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
+  const example = `GRAFHICA.OPEN
+GRAFHICA.DURATION: 8
 ATOM.NAME: HidrogenioA
 ATOM.P: 1
 ATOM.N: 0
@@ -115,7 +119,8 @@ ATOM.N: 8
 ATOM.E: 8
 ATOM.POS: 190,0
 ATOM.STRING: OxigenioA, HidrogenioA
-ATOM.WEB: OxigenioA, 1, HidrogenioA`;
+ATOM.WEB: OxigenioA, 1, HidrogenioA
+GRAFHICA.CLOSE`;
   function drawBase(){
     ctx.fillStyle='#101817';ctx.fillRect(0,0,1080,1920);
     if($('background-visible').checked && state.backgroundImage){
@@ -183,38 +188,68 @@ ATOM.WEB: OxigenioA, 1, HidrogenioA`;
     $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
   }
   function parse(){
-    const lines=$('script-input').value.split(/\r?\n/), atoms=new Map(), strings=[], webs=[];
-    let current=null, started=false, errors=[];
+    const rawLines=$('script-input').value.split(/\r?\n/);
+    const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
+    const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
+    let current=null, block=null, graphicsDuration=null, videoId=null;
+    const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
+    const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
     for(let i=0;i<lines.length;i++){
-      const line=lines[i].trim();if(!line||line.startsWith('//'))continue;
-      const m=line.match(/^([A-Z.]+)\s*:\s*(.*)$/);if(!m)continue;
-      const key=m[1],value=m[2].trim();
-      if(key==='GRAFHICA'){started=true;continue}
-      if(key==='ATOM.NAME'){const name=value.replace(/^["']|["']$/g,'').trim();if(!name){errors.push('ATOM.NAME vazio na linha '+(i+1));continue}current={name,p:0,n:0,e:0,x:0,y:0};atoms.set(name,current);continue}
-      if(!key.startsWith('ATOM.'))continue;
-      if(!current){errors.push('Defina ATOM.NAME antes de '+key+' (linha '+(i+1)+').');continue}
-      if(['ATOM.P','ATOM.N','ATOM.E'].includes(key)){
-        const num=Number(value);if(!Number.isInteger(num)||num<0){errors.push(key+' precisa ser um inteiro não negativo.');continue}
-        current[{ 'ATOM.P':'p','ATOM.N':'n','ATOM.E':'e'}[key]]=num;
-      } else if(key==='ATOM.POS'){
-        const xy=value.split(',').map(v=>Number(v.trim()));if(xy.length!==2||xy.some(v=>!Number.isFinite(v))){errors.push('ATOM.POS inválido na linha '+(i+1));continue}current.x=xy[0];current.y=xy[1];
-      } else if(key==='ATOM.STRING'){
-        const parts=value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length>1)strings.push({from:parts[0],targets:parts.slice(1)});
-      } else if(key==='ATOM.WEB'){
-        const parts=value.split(',').map(v=>v.trim()).filter(Boolean),count=Number(parts[1]);
-        if(parts.length<3||![1,2,3].includes(count)){errors.push('ATOM.WEB: use Nome, 1|2|3, NomeA, NomeB... (linha '+(i+1)+').');continue}
-        webs.push({from:parts[0],count,targets:parts.slice(2)});
+      const line=lines[i];if(!line)continue;
+      if(line==='GRAFHICA.OPEN'||line==='VIDEO.OPEN'){
+        const type=line.startsWith('GRAFHICA')?'GRAFHICA':'VIDEO';
+        if(block){issue(i,line+' não pode ser aberto enquanto '+block+' está aberto.');continue}
+        block=type;current=null;graphicsDuration=null;videoId=null;
+        timeline.push({type:type.toLowerCase(),line:i+1});continue;
       }
+      if(line==='GRAFHICA.CLOSE'||line==='VIDEO.CLOSE'){
+        const type=line.startsWith('GRAFHICA')?'GRAFHICA':'VIDEO';
+        if(block!==type){issue(i,line+' sem abertura correspondente ou fechamento incompatível.');continue}
+        if(type==='VIDEO'){
+          if(videoId===null)issue(i,'Faltou VIDEO.ID dentro do bloco de vídeo.');
+          else {const clip=videoById.get(String(videoId));timeline[timeline.length-1].videoId=videoId;timeline[timeline.length-1].duration=clip?.duration??null}
+        }else timeline[timeline.length-1].duration=graphicsDuration;
+        block=null;current=null;continue;
+      }
+      if(/^GRAFHICA\s*:/.test(line)){issue(i,'Comando antigo GRAFHICA: substituído por GRAFHICA.OPEN.');continue}
+      if(line.startsWith('GRAFHICA.DURATION')){
+        const m=line.match(/^GRAFHICA\.DURATION\s*:\s*(\d+(?:\.\d+)?)$/);
+        if(block!=='GRAFHICA'){issue(i,'GRAFHICA.DURATION só pode aparecer dentro de GRAFHICA.OPEN e antes de GRAFHICA.CLOSE.');continue}
+        if(!m||Number(m[1])<=0){issue(i,'GRAFHICA.DURATION exige duração positiva em segundos.');continue}
+        if(graphicsDuration!==null){issue(i,'GRAFHICA.DURATION só pode ser definido uma vez por bloco.');continue}
+        graphicsDuration=Number(m[1]);timeline[timeline.length-1].duration=graphicsDuration;continue;
+      }
+      if(line.startsWith('VIDEO.ID')){
+        const m=line.match(/^VIDEO\.ID\s*:\s*(\d+)$/);
+        if(block!=='VIDEO'){issue(i,'VIDEO.ID só pode aparecer dentro de VIDEO.OPEN.');continue}
+        if(!m){issue(i,'VIDEO.ID exige um ID numérico válido.');continue}
+        if(videoId!==null){issue(i,'Cada bloco VIDEO aceita apenas um VIDEO.ID.');continue}
+        if(!videoById.has(m[1])){issue(i,'VIDEO.ID '+m[1]+' não existe na biblioteca desta sessão.');continue}
+        videoId=Number(m[1]);continue;
+      }
+      if(line.startsWith('ATOM.')){
+        if(block!=='GRAFHICA'){issue(i,'Comandos ATOM.* precisam estar dentro de GRAFHICA.OPEN e GRAFHICA.CLOSE.');continue}
+        const m=line.match(/^([A-Z.]+)\s*:\s*(.*)$/);if(!m){issue(i,'Sintaxe inválida de comando atômico.');continue}
+        const key=m[1],value=m[2].trim();
+        if(key==='ATOM.NAME'){const name=value.replace(/^["']|["']$/g,'').trim();if(!name){issue(i,'ATOM.NAME vazio.');continue}current={name,p:0,n:0,e:0,x:0,y:0};atoms.set(name,current);continue}
+        if(!current){issue(i,'Defina ATOM.NAME antes de '+key+'.');continue}
+        if(['ATOM.P','ATOM.N','ATOM.E'].includes(key)){const num=Number(value);if(!Number.isInteger(num)||num<0){issue(i,key+' precisa ser inteiro não negativo.');continue}current[{'ATOM.P':'p','ATOM.N':'n','ATOM.E':'e'}[key]]=num}
+        else if(key==='ATOM.POS'){const xy=value.split(',').map(v=>Number(v.trim()));if(xy.length!==2||xy.some(v=>!Number.isFinite(v))){issue(i,'ATOM.POS inválido.');continue}current.x=xy[0];current.y=xy[1]}
+        else if(key==='ATOM.STRING'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length<2){issue(i,'ATOM.STRING precisa indicar ao menos um destino.');continue}strings.push({from:parts[0],targets:parts.slice(1),line:i})}
+        else if(key==='ATOM.WEB'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean),count=Number(parts[1]);if(parts.length<3||![1,2,3].includes(count)){issue(i,'ATOM.WEB: use Nome, 1|2|3, NomeA, NomeB...');continue}webs.push({from:parts[0],count,targets:parts.slice(2),line:i})}
+        else issue(i,'Comando não reconhecido: '+key+'.');
+      }else if(line.startsWith('VIDEO.')||line.startsWith('GRAFHICA.'))issue(i,'Comando fora de contexto ou desconhecido: '+line.split(':')[0]+'.');
+      else issue(i,'Linha ou comando não reconhecido: '+line+'.');
     }
-    state.atoms=[...atoms.values()];
-    state.bonds=webs;
-    const missingWebs=strings.filter(st=>!webs.some(w=>w.from===st.from));
-    if(missingWebs.length)errors.push('ATOM.WEB obrigatório após ATOM.STRING para: '+missingWebs.map(x=>x.from).join(', ')+'.');
-    const missing=state.bonds.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
-    if(missing.length)errors.push('Identificadores não encontrados: '+[...new Set(missing)].join(', '));
-    $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(errors.length?'!':'✓')+'</span><span>'+(errors.length?errors.join(' '):'Comandos interpretados. '+state.atoms.length+' átomo(s) e '+state.bonds.length+' grupo(s) de ligação.')+'</span>';
-    $('diagnostics').style.borderColor=errors.length?'#9d6454':'#526c58';
-    render();
+    if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
+    for(const st of strings){const web=webs.find(w=>w.from===st.from);if(!web)issue(st.line,'ATOM.WEB obrigatório após ATOM.STRING para '+st.from+'.');else if(st.targets.some(t=>!web.targets.includes(t)))issue(st.line,'ATOM.WEB não contém todos os destinos de ATOM.STRING.')}
+    const missing=webs.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
+    if(missing.length)issue(webs.find(b=>[b.from,...b.targets].some(n=>!atoms.has(n))).line,'Identificadores não encontrados: '+[...new Set(missing)].join(', ')+'.');
+    state.atoms=[...atoms.values()];state.bonds=webs;state.timeline=timeline;
+    $('script-input').value=rawLines.map((line,i)=>annotations.has(i)?line+' //erro de sintaxe':line).join('\n');
+    const unique=[...new Set(errors)];
+    $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(unique.length?'!':'✓')+'</span><span>'+(unique.length?unique.join(' '):'Comandos interpretados em cascata. '+state.atoms.length+' átomo(s), '+state.bonds.length+' grupo(s) de ligação e '+timeline.length+' bloco(s) audiovisual(is).')+'</span>';
+    $('diagnostics').style.borderColor=unique.length?'#9d6454':'#526c58';render();
   }
   function addFiles(files){
     state.masterFiles=[...state.masterFiles,...[...files].filter(f=>f.type.startsWith('image/'))];
@@ -225,6 +260,21 @@ ATOM.WEB: OxigenioA, 1, HidrogenioA`;
     updateAssetCount();
   }
   function updateAssetCount(){$('asset-summary').textContent=(state.masterFiles.length+(state.backgroundImage?1:0))+' arquivo(s) carregado(s) nesta sessão.'}
+  function renderVideoLibrary(){
+    const html=state.videos.map(v=>'<div class="video-row"><div class="video-meta"><strong>VIDEO.ID: '+v.id+' · '+v.name.replace(/[&<>"]/g,'')+'</strong><small>'+(v.duration?v.duration.toFixed(2)+' s':'Lendo duração...')+'</small></div><button class="delete-video" type="button" data-delete-video="'+v.id+'">Excluir</button></div>').join('');
+    $('video-assets').innerHTML=html||'<span class="muted">Nenhum vídeo importado.</span>';$('video-modal-list').innerHTML=html||'<p class="muted">Não há vídeos para excluir.</p>';
+    $('asset-summary').textContent=(state.masterFiles.length+(state.backgroundImage?1:0)+state.videos.length)+' arquivo(s) carregado(s) nesta sessão.';
+  }
+  function importVideos(files){
+    [...files].filter(f=>f.type.startsWith('video/')).forEach(file=>{
+      const entry={id:state.nextVideoId++,name:file.name,url:URL.createObjectURL(file),duration:null};state.videos.push(entry);
+      const probe=document.createElement('video');probe.preload='metadata';probe.onloadedmetadata=()=>{entry.duration=Number.isFinite(probe.duration)?probe.duration:null;renderVideoLibrary();URL.revokeObjectURL(probe.src)};probe.onerror=renderVideoLibrary;probe.src=entry.url;
+    });renderVideoLibrary();
+  }
+  function deleteVideo(id){const i=state.videos.findIndex(v=>v.id===id);if(i<0)return;URL.revokeObjectURL(state.videos[i].url);state.videos.splice(i,1);renderVideoLibrary()}
+  function openVideoModal(){$('video-modal').classList.add('open');renderVideoLibrary()}
+  function closeVideoModal(){$('video-modal').classList.remove('open')}
+
   document.querySelectorAll('.tab-button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-button').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+btn.dataset.tab))}));
   $('example-script').addEventListener('click',()=>{$('script-input').value=example;parse()});
   $('analyze-script').addEventListener('click',parse);$('refresh-preview').addEventListener('click',()=>{parse();render()});
@@ -234,6 +284,12 @@ ATOM.WEB: OxigenioA, 1, HidrogenioA`;
   $('background-file').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{state.backgroundImage=img;state.backgroundName=file.name;$('background-assets').innerHTML='<span class="asset-chip">'+file.name.replace(/[&<>"]/g,'')+'</span>';$('background-status').textContent='Fundo ativo: '+file.name;updateAssetCount();render()};img.src=url});
   ['master-visible','master-front','background-visible','background-mode','graphics-visible'].forEach(id=>$(id).addEventListener('change',render));
   $('reset-assets').addEventListener('click',()=>{state.masterFiles=[];state.masterImage=null;state.backgroundImage=null;state.backgroundName='';$('master-folder').value='';$('master-single').value='';$('background-file').value='';$('master-assets').innerHTML='<span class="muted">Nenhuma expressão importada.</span>';$('background-assets').innerHTML='<span class="muted">Nenhum fundo importado.</span>';$('master-status').textContent='Nenhuma expressão carregada.';$('background-status').textContent='Sem fundo personalizado.';updateAssetCount();render()});
+  $('video-files').addEventListener('change',e=>{importVideos(e.target.files);e.target.value=''});
+  $('manage-videos').addEventListener('click',openVideoModal);$('close-video-modal').addEventListener('click',closeVideoModal);
+  $('video-modal').addEventListener('click',e=>{if(e.target===$('video-modal'))closeVideoModal()});
+  $('video-modal-list').addEventListener('click',e=>{const b=e.target.closest('[data-delete-video]');if(b)deleteVideo(Number(b.dataset.deleteVideo))});
+  $('video-assets').addEventListener('click',e=>{const b=e.target.closest('[data-delete-video]');if(b)deleteVideo(Number(b.dataset.deleteVideo))});
+  renderVideoLibrary();
   render();
 })();
 </script>
