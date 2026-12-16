@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1b">
   <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
-  <title>FGP TLOA Shorts Engine · v0.4.0</title>
+  <title>FGP TLOA Shorts Engine · v0.5.0</title>
   <style>
     :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -45,7 +45,7 @@
         <div class="panel-heading"><div><p class="eyebrow">TLOA SCRIPT EDITOR</p><h2>Roteiro de produção</h2></div><button class="button button-quiet" id="example-script">Carregar exemplo</button></div>
         <div class="toolbar"><span class="language-pill">● TLOA SCRIPT · RASCUNHO</span><span class="editor-hint">Uma instrução por linha</span></div>
         <textarea id="script-input" spellcheck="false" autocomplete="off" autocorrect="off" placeholder='GRAFHICA: "TLOA"&#10;ATOM.NAME: HidrogenioA&#10;ATOM.P: 1&#10;ATOM.N: 0&#10;ATOM.E: 1&#10;ATOM.POS: 0,0'></textarea>
-        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>GRAFHICA.DURATION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.ZOOM</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
+        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>DURATION</code>, <code>WHITE.MOMENT.OPEN/CLOSE</code>, <code>MASTERFLOWER.OPEN/OCULT</code>, <code>MASTERFLOWER.ASK/SILENT</code>, <code>MASTERFLOWER.DIRECTION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.ZOOM</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
         <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Editor pronto. Aguardando roteiro.</span></div>
       </section>
       <section class="panel">
@@ -272,33 +272,62 @@ GRAFHICA.CLOSE`;
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
-    let current=null, block=null, graphicsDuration=null, videoId=null;
+    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection=null;
     const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
     const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
+    const durationValue=(value)=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:null};
     for(let i=0;i<lines.length;i++){
       const line=lines[i];if(!line)continue;
-      if(line==='GRAFHICA.OPEN'||line==='VIDEO.OPEN'){
-        const type=line.startsWith('GRAFHICA')?'GRAFHICA':'VIDEO';
+      if(['GRAFHICA.OPEN','VIDEO.OPEN','WHITE.MOMENT.OPEN'].includes(line)){
+        const type=line==='GRAFHICA.OPEN'?'GRAFHICA':line==='VIDEO.OPEN'?'VIDEO':'WHITE.MOMENT';
         if(block){issue(i,line+' não pode ser aberto enquanto '+block+' está aberto.');continue}
-        block=type;current=null;graphicsDuration=null;videoId=null;
+        block=type;current=null;videoId=null;
         timeline.push({type:type.toLowerCase(),line:i+1});continue;
       }
-      if(line==='GRAFHICA.CLOSE'||line==='VIDEO.CLOSE'){
-        const type=line.startsWith('GRAFHICA')?'GRAFHICA':'VIDEO';
+      if(['GRAFHICA.CLOSE','VIDEO.CLOSE','WHITE.MOMENT.CLOSE'].includes(line)){
+        const type=line==='GRAFHICA.CLOSE'?'GRAFHICA':line==='VIDEO.CLOSE'?'VIDEO':'WHITE.MOMENT';
         if(block!==type){issue(i,line+' sem abertura correspondente ou fechamento incompatível.');continue}
         if(type==='VIDEO'){
           if(videoId===null)issue(i,'Faltou VIDEO.ID dentro do bloco de vídeo.');
           else {const clip=videoById.get(String(videoId));timeline[timeline.length-1].videoId=videoId;timeline[timeline.length-1].duration=clip?.duration??null}
-        }else timeline[timeline.length-1].duration=graphicsDuration;
+        }
+        // GRAFHICA e WHITE.MOMENT não possuem duração própria.
         block=null;current=null;continue;
       }
       if(/^GRAFHICA\s*:/.test(line)){issue(i,'Comando antigo GRAFHICA: substituído por GRAFHICA.OPEN.');continue}
       if(line.startsWith('GRAFHICA.DURATION')){
-        const m=line.match(/^GRAFHICA\.DURATION\s*:\s*(\d+(?:\.\d+)?)$/);
-        if(block!=='GRAFHICA'){issue(i,'GRAFHICA.DURATION só pode aparecer dentro de GRAFHICA.OPEN e antes de GRAFHICA.CLOSE.');continue}
-        if(!m||Number(m[1])<=0){issue(i,'GRAFHICA.DURATION exige duração positiva em segundos.');continue}
-        if(graphicsDuration!==null){issue(i,'GRAFHICA.DURATION só pode ser definido uma vez por bloco.');continue}
-        graphicsDuration=Number(m[1]);timeline[timeline.length-1].duration=graphicsDuration;continue;
+        issue(i,'GRAFHICA.DURATION foi removido. Use DURATION: segundos para um intervalo universal.');continue;
+      }
+      if(line.startsWith('DURATION')){
+        const m=line.match(/^DURATION\s*:\s*(\d+(?:\.\d+)?)$/);
+        if(block){issue(i,'DURATION é universal e deve ser declarado fora de blocos OPEN/CLOSE.');continue}
+        if(!m||durationValue(m[1])===null){issue(i,'DURATION exige um valor positivo em segundos.');continue}
+        if(masterSpeaking){issue(i,'DURATION não pode interromper uma fala; use MASTERFLOWER.SILENT ou aguarde o fim de ASK.');continue}
+        if(!timeline.some(item=>item.type==='video')){issue(i,'DURATION é destinado a intervalos em que um vídeo está sendo exibido.');continue}
+        timeline.push({type:'duration',duration:Number(m[1]),masterVisible,masterMode:'silent',line:i+1});continue;
+      }
+      if(line==='MASTERFLOWER.OPEN'){
+        if(block){issue(i,'MASTERFLOWER.OPEN deve ficar fora de blocos.');continue}
+        masterVisible=true;timeline.push({type:'masterflower',action:'open',visible:true,line:i+1});continue;
+      }
+      if(line==='MASTERFLOWER.OCULT'){
+        if(block){issue(i,'MASTERFLOWER.OCULT deve ficar fora de blocos.');continue}
+        masterVisible=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
+      }
+      if(line.startsWith('MASTERFLOWER.DIRECTION')){
+        const m=line.match(/^MASTERFLOWER\.DIRECTION\s*:\s*(ESC|DIR)$/);
+        if(block){issue(i,'MASTERFLOWER.DIRECTION deve ficar fora de blocos.');continue}
+        if(!m){issue(i,'MASTERFLOWER.DIRECTION aceita somente ESC ou DIR.');continue}
+        masterDirection=m[1];timeline.push({type:'masterflower',action:'direction',direction:masterDirection,line:i+1});continue;
+      }
+      if(line.startsWith('MASTERFLOWER.ASK.')||line.startsWith('MASTERFLOWER.SILENT.')){
+        const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.([A-Z0-9_-]+)\s*:\s*(\d+(?:\.\d+)?)$/);
+        if(block){issue(i,'Comandos MASTERFLOWER devem ficar fora de blocos.');continue}
+        if(!m||durationValue(m[3])===null){issue(i,'Use MASTERFLOWER.ASK.EXPRESSAO: segundos ou MASTERFLOWER.SILENT.EXPRESSAO: segundos, com duração positiva.');continue}
+        const action=m[1]==='ASK'?'ask':'silent';
+        if(!masterVisible){issue(i,'Master Flower está oculto. Use MASTERFLOWER.OPEN antes de ASK ou SILENT.');continue}
+        masterSpeaking=action==='ask';
+        timeline.push({type:'masterflower',action,expression:m[2],duration:Number(m[3]),visible:true,direction:masterDirection,line:i+1});continue;
       }
       if(line.startsWith('VIDEO.ID')){
         const m=line.match(/^VIDEO\.ID\s*:\s*(\d+)$/);
@@ -320,7 +349,7 @@ GRAFHICA.CLOSE`;
         else if(key==='ATOM.STRING'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length<2){issue(i,'ATOM.STRING precisa indicar ao menos um destino.');continue}strings.push({from:parts[0],targets:parts.slice(1),line:i})}
         else if(key==='ATOM.WEB'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean),count=Number(parts[1]);if(parts.length<3||![1,2,3].includes(count)){issue(i,'ATOM.WEB: use Nome, 1|2|3, NomeA, NomeB...');continue}webs.push({from:parts[0],count,targets:parts.slice(2),line:i})}
         else issue(i,'Comando não reconhecido: '+key+'.');
-      }else if(line.startsWith('VIDEO.')||line.startsWith('GRAFHICA.'))issue(i,'Comando fora de contexto ou desconhecido: '+line.split(':')[0]+'.');
+      }else if(line.startsWith('VIDEO.')||line.startsWith('GRAFHICA.')||line.startsWith('WHITE.MOMENT.')||line.startsWith('MASTERFLOWER.'))issue(i,'Comando fora de contexto ou desconhecido: '+line.split(':')[0]+'.');
       else issue(i,'Linha ou comando não reconhecido: '+line+'.');
     }
     if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
@@ -331,7 +360,7 @@ GRAFHICA.CLOSE`;
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
     $('script-input').value=rawLines.map((line,i)=>annotations.has(i)?line+' //erro de sintaxe':line).join('\n');
     const unique=[...new Set(errors)];
-    $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(unique.length?'!':'✓')+'</span><span>'+(unique.length?unique.join(' '):'Comandos interpretados em cascata. '+state.atoms.length+' átomo(s), '+state.bonds.length+' grupo(s) de ligação e '+timeline.length+' bloco(s) audiovisual(is).')+'</span>';
+    $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(unique.length?'!':'✓')+'</span><span>'+(unique.length?unique.join(' '):'Comandos interpretados em cascata. '+state.atoms.length+' átomo(s), '+state.bonds.length+' grupo(s) de ligação e '+timeline.length+' evento(s) de roteiro.')+'</span>';
     $('diagnostics').style.borderColor=unique.length?'#9d6454':'#526c58';render();
   }
   function addFiles(files){
