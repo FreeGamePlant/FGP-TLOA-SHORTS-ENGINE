@@ -321,7 +321,7 @@ GRAFHICA.CLOSE`;
         masterDirection=m[1];timeline.push({type:'masterflower',action:'direction',direction:masterDirection,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.ASK.')||line.startsWith('MASTERFLOWER.SILENT.')){
-        const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.([A-Z0-9_-]+)\s*:\s*(\d+(?:\.\d+)?)$/);
+        const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.([A-Za-z0-9_-]+)\s*:\s*(\d+(?:\.\d+)?)$/);
         if(block){issue(i,'Comandos MASTERFLOWER devem ficar fora de blocos.');continue}
         if(!m||durationValue(m[3])===null){issue(i,'Use MASTERFLOWER.ASK.EXPRESSAO: segundos ou MASTERFLOWER.SILENT.EXPRESSAO: segundos, com duração positiva.');continue}
         const action=m[1]==='ASK'?'ask':'silent';
