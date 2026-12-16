@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b1b">
+  <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
+  <title>FGP TLOA Shorts Engine · v0.1.0</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}.app-shell{max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,42px) 30px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 24px;border-bottom:1px solid #49605666}.brand{display:flex;align-items:center;gap:13px;color:inherit;text-decoration:none}.brand-mark{display:grid;place-items:center;width:46px;height:46px;border:1px solid #a7e3bd88;background:linear-gradient(145deg,#315647,#1d302a);border-radius:13px;color:var(--lime);font-weight:900;letter-spacing:-1px;box-shadow:0 0 25px #a7e3bd18}.brand-copy strong{display:block;font-size:13px;letter-spacing:.12em}.brand-copy small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;margin-top:3px}.top-status{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:11px;font-weight:800;letter-spacing:.13em}.status-dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime)}.version{padding:4px 8px;border:1px solid var(--line);border-radius:7px;color:var(--muted);letter-spacing:0}
+    .hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:38px 0 30px}.eyebrow{margin:0 0 8px;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.18em}.hero h1{margin:0;font-size:clamp(30px,5vw,54px);line-height:1.06;letter-spacing:-.045em}.hero h1 span{color:var(--lime)}.hero-copy>p:last-child{max-width:670px;color:var(--muted);margin:14px 0 0}.hero-stamp{min-width:145px;padding:18px;border:1px solid #a7e3bd55;border-radius:18px;background:linear-gradient(145deg,#263c32,#17241f);text-align:center;box-shadow:var(--shadow)}.hero-stamp strong{display:block;color:var(--lime);font-size:34px;line-height:1}.hero-stamp span{display:block;color:var(--muted);font-size:9px;letter-spacing:.16em;margin-top:9px}
+    .tabs{display:flex;gap:7px;overflow:auto;padding:7px;border:1px solid var(--line);border-radius:13px;background:#101a18;margin-bottom:18px}.tab-button{white-space:nowrap;border:0;border-radius:9px;padding:11px 16px;color:var(--muted);background:transparent;font-size:12px;font-weight:750}.tab-button.active{color:#13231c;background:var(--mint);box-shadow:0 4px 18px #a7e3bd22}.tab-panel{display:none}.tab-panel.active{display:block}.workspace{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(380px,1.1fr);gap:16px;align-items:start}.panel{min-width:0;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(155deg,#1b2925f5,#15201df5);box-shadow:var(--shadow)}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.panel-heading h2{font-size:19px;margin:0;letter-spacing:-.02em}.panel-heading h3{margin:0;font-size:16px}.small-label{color:var(--muted);font-size:10px}
+    .button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;color:var(--text);background:#263630;font-size:12px;font-weight:800}.button:hover{filter:brightness(1.13)}.button-primary{border-color:#a7e3bd;background:var(--mint);color:#13251d}.button-gold{border-color:#e7bd70;background:var(--gold);color:#2c2112}.button-quiet{background:transparent;color:var(--muted)}.button:disabled{opacity:.4;cursor:not-allowed}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#111b18}.language-pill,.resolution-pill{padding:4px 8px;border-radius:6px;background:#284238;color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.1em}.editor-hint{color:var(--muted);font-size:10px}textarea{display:block;width:100%;min-height:440px;resize:vertical;padding:15px;border:1px solid var(--line);border-radius:0 0 10px 10px;outline:none;background:#0d1513;color:#dcebdc;font:12px/1.8 "SFMono-Regular",Consolas,monospace;tab-size:2}textarea:focus{border-color:#8bc9a3}textarea::selection{background:#3d6653}.editor-footer{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:12px}.editor-footer p{max-width:470px;margin:0;color:var(--muted);font-size:10px}.editor-footer code,.library-note code{color:var(--lime);background:#26362e;padding:2px 4px;border-radius:4px}.diagnostics{display:flex;gap:9px;align-items:center;margin-top:13px;padding:10px 12px;border:1px solid #526c58;border-radius:9px;background:#1c3329;color:#b9dfbd;font-size:11px}.diagnostic-icon{font-weight:900;color:var(--lime)}
+    .preview-layout{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(170px,1fr);gap:16px;align-items:start}.stage-wrap{position:relative;width:100%;max-width:290px;margin:auto;aspect-ratio:9/16;overflow:hidden;border:1px solid #627c69;border-radius:12px;background:#080d0c;box-shadow:0 10px 35px #0009}.stage-wrap canvas{display:block;width:100%;height:100%;object-fit:contain}.stage-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#0a1411bb,#0a141188);text-align:center}.stage-overlay.hidden{display:none}.stage-play-icon{display:grid;place-items:center;width:48px;height:48px;border:1px solid #a7e3bd88;border-radius:50%;color:var(--lime);font-size:20px}.stage-overlay strong{font-size:11px;letter-spacing:.1em}.stage-overlay small{color:var(--muted);font-size:10px}.preview-caption{display:flex;justify-content:space-between;gap:6px;margin-top:9px;color:var(--muted);font-size:9px}.preview-caption span:first-child{color:var(--mint);font-weight:900;letter-spacing:.08em}.preview-side{display:grid;gap:12px}.transport{display:flex;gap:8px}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat-card,.asset-card,.export-card,.setting-card{padding:12px;border:1px solid var(--line);border-radius:10px;background:#111b18}.stat-card small{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em}.stat-card strong{display:block;margin-top:4px;font-size:19px}.asset-card{display:flex;gap:10px;align-items:flex-start}.asset-icon{color:var(--gold);font-size:20px}.asset-card strong{font-size:11px}.asset-card p{margin:3px 0 0;color:var(--muted);font-size:10px}.export-card{border-color:#8e744b77;background:linear-gradient(145deg,#2b2a20,#1b211b)}.export-heading{display:flex;justify-content:space-between;align-items:center}.export-heading .eyebrow{color:var(--gold)}.export-icon{font-size:22px;color:var(--gold)}.export-card>p{font-size:10px;color:var(--muted)}.export-footnote{display:block;margin-top:8px;color:var(--muted);font-size:9px}.button-export{width:100%;background:var(--gold);border-color:var(--gold);color:#2b2113}.section-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.section-copy{color:var(--muted);font-size:12px;margin:-5px 0 17px}.field{display:grid;gap:6px;margin-bottom:12px}.field label,.field-title{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em}.field input[type=text],.field select,.field input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#101916;color:var(--text);outline:none}.field input:focus,.field select:focus{border-color:var(--mint)}.field input[type=file]{width:100%;font-size:10px;color:var(--muted)}.checkline{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px}.asset-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.asset-chip{padding:4px 8px;border:1px solid var(--line);border-radius:20px;color:var(--mint);font-size:9px}.timeline-panel{margin-top:16px}.timeline-empty{padding:22px;border:1px dashed #4b6256;border-radius:10px;text-align:center;color:var(--muted);font-size:11px}.timeline-empty strong{display:block;color:var(--mint);font-size:22px}
+    .footer{display:flex;justify-content:space-between;gap:12px;padding:22px 2px 0;margin-top:20px;border-top:1px solid #49605666;color:#82958a;font-size:9px;letter-spacing:.12em}.muted{color:var(--muted)}.wide{grid-column:1/-1}
+    @media(max-width:980px){.workspace{grid-template-columns:1fr}.preview-layout{grid-template-columns:minmax(180px,.7fr) minmax(180px,1fr)}}
+    @media(max-width:600px){.app-shell{padding:14px}.hero{padding:28px 0 22px}.hero-stamp{display:none}.preview-layout,.section-grid{grid-template-columns:1fr}.stage-wrap{max-width:240px}.editor-footer{align-items:stretch;flex-direction:column}.footer{flex-direction:column}.panel{padding:15px}textarea{min-height:330px}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="FGP TLOA Shorts Engine">
+      <span class="brand-mark">FGP</span><span class="brand-copy"><strong>TLOA SHORTS ENGINE</strong><small>FREE GAME PLANT · ATOMIC MEDIA WORKSHOP</small></span>
+    </a>
+    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.1.0</span></div>
+  </header>
+  <section class="hero">
+    <div class="hero-copy"><p class="eyebrow">FGP AUDIOVISUAL SYSTEM · THE LIFE OF ATOMS</p><h1>Ciência em camadas.<br><span>Átomos em cena.</span></h1><p>Monte cenas, combine fundos, dê vida ao Master Flower e construa representações gráficas dos átomos — tudo em um único estúdio vertical.</p></div>
+    <div class="hero-stamp"><strong>9:16</strong><span>SHORTS<br>COMPOSITION</span></div>
+  </section>
+  <nav class="tabs" aria-label="Áreas da engine">
+    <button class="tab-button active" data-tab="studio">01 · Production Studio</button>
+    <button class="tab-button" data-tab="assets">02 · Asset Workshop</button>
+    <button class="tab-button" data-tab="graphics">03 · Atomic Graphics</button>
+  </nav>
+
+  <section class="tab-panel active" id="tab-studio">
+    <div class="workspace">
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">TLOA SCRIPT EDITOR</p><h2>Roteiro de produção</h2></div><button class="button button-quiet" id="example-script">Carregar exemplo</button></div>
+        <div class="toolbar"><span class="language-pill">● TLOA SCRIPT · RASCUNHO</span><span class="editor-hint">Uma instrução por linha</span></div>
+        <textarea id="script-input" spellcheck="false" autocomplete="off" autocorrect="off" placeholder='GRAFHICA: "TLOA"&#10;ATOM.NAME: HidrogenioA&#10;ATOM.P: 1&#10;ATOM.N: 0&#10;ATOM.E: 1&#10;ATOM.POS: 0,0'></textarea>
+        <div class="editor-footer"><p>Comandos iniciais: <code>GRAFHICA</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
+        <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Editor pronto. Aguardando roteiro.</span></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">LIVE COMPOSITION</p><h2>Prévia do vídeo</h2></div><span class="resolution-pill">9:16 · 1080 × 1920</span></div>
+        <div class="preview-layout">
+          <div><div class="stage-wrap"><canvas id="preview-canvas" width="1080" height="1920" aria-label="Prévia vertical da composição TLOA"></canvas><div class="stage-overlay" id="stage-placeholder"><span class="stage-play-icon">✦</span><strong>TLOA MEDIA ENGINE</strong><small>Carregue assets ou analise a gráfica</small></div></div><div class="preview-caption"><span id="scene-status">CENA EM ESPERA</span><span>1080 × 1920</span></div></div>
+          <div class="preview-side">
+            <div class="transport"><button class="button button-primary" id="refresh-preview">↻ Atualizar prévia</button><button class="button button-quiet" id="clear-preview">Limpar</button></div>
+            <div class="stat-grid"><div class="stat-card"><small>ÁTOMOS</small><strong id="atom-count">0</strong></div><div class="stat-card"><small>LIGAÇÕES</small><strong id="bond-count">0</strong></div></div>
+            <div class="asset-card"><span class="asset-icon">✿</span><div><strong>MASTER FLOWER DINÂMICO</strong><p id="master-status">Nenhuma expressão carregada. Use o Asset Workshop.</p></div></div>
+            <div class="asset-card"><span class="asset-icon">▧</span><div><strong>CAMADA DE FUNDO</strong><p id="background-status">Sem fundo personalizado — prévia em modo gráfico.</p></div></div>
+            <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Esta primeira versão estabelece o estúdio, a prévia vertical e o carregamento de assets. O renderizador de vídeo será conectado nas próximas etapas.</p><button class="button button-export" disabled>Renderização · em desenvolvimento</button><small class="export-footnote">A prévia gráfica já pode ser atualizada pelo editor.</small></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="panel timeline-panel"><div class="panel-heading"><div><p class="eyebrow">SCENE COMPOSITION</p><h2>Camadas da cena</h2></div><span class="small-label">ORDEM VISUAL</span></div><div class="section-grid"><div class="setting-card"><strong>01 · FUNDO</strong><p class="muted">Imagem ou composição gráfica em pixel art.</p></div><div class="setting-card"><strong>02 · GRÁFICA TLOA</strong><p class="muted">Átomos, partículas e ligações desenhados pela engine.</p></div><div class="setting-card"><strong>03 · MASTER FLOWER</strong><p class="muted">Pode aparecer sobre as outras camadas ou ficar oculto.</p></div><div class="setting-card"><strong>04 · CENA / VÍDEO</strong><p class="muted">Base para cenas audiovisuais e sequências futuras.</p></div></div></section>
+  </section>
+
+  <section class="tab-panel" id="tab-assets">
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">CHARACTER & BACKGROUND LIBRARY</p><h2>Asset Workshop</h2></div><span class="resolution-pill">IMPORTAÇÃO LOCAL</span></div>
+      <p class="section-copy">Selecione a pasta de expressões do Master Flower e imagens de fundo. Os arquivos são carregados localmente no navegador; nada é enviado para um servidor.</p>
+      <div class="section-grid">
+        <div class="setting-card"><p class="eyebrow">MASTER FLOWER</p><h3>Biblioteca de expressões</h3><div class="field"><label for="master-folder">Pasta do Master Flower</label><input id="master-folder" type="file" accept="image/*" multiple webkitdirectory directory></div><div class="field"><label for="master-single">Ou selecionar arquivos</label><input id="master-single" type="file" accept="image/*" multiple></div><label class="checkline"><input id="master-visible" type="checkbox" checked> Exibir Master Flower na prévia</label><label class="checkline"><input id="master-front" type="checkbox" checked> Master Flower na camada frontal</label><div class="asset-list" id="master-assets"><span class="muted">Nenhuma expressão importada.</span></div></div>
+        <div class="setting-card"><p class="eyebrow">BACKGROUND</p><h3>Fundos e cenários</h3><div class="field"><label for="background-file">Imagem de fundo</label><input id="background-file" type="file" accept="image/*"></div><div class="field"><label for="background-mode">Modo de exibição</label><select id="background-mode"><option value="cover">Preencher a tela</option><option value="contain">Manter imagem inteira</option><option value="center">Centralizar sem corte adaptativo</option></select></div><label class="checkline"><input id="background-visible" type="checkbox" checked> Exibir fundo na prévia</label><div class="asset-list" id="background-assets"><span class="muted">Nenhum fundo importado.</span></div></div>
+      </div>
+      <div class="section-grid" style="margin-top:14px">
+        <div class="setting-card"><p class="eyebrow">COMPOSITION</p><h3>Visibilidade das camadas</h3><label class="checkline"><input id="graphics-visible" type="checkbox" checked> Exibir gráfica atômica</label><p class="muted">O Master Flower poderá ser sobreposto à gráfica ou ocultado, sem alterar os dados dos átomos.</p></div>
+        <div class="setting-card"><p class="eyebrow">LOCAL ASSETS</p><h3>Biblioteca da sessão</h3><p class="muted" id="asset-summary">0 arquivos carregados nesta sessão.</p><button class="button button-quiet" id="reset-assets">Remover assets carregados</button></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="tab-panel" id="tab-graphics">
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">ATOM VISUALIZATION SYSTEM</p><h2>Atomic Graphics</h2></div><span class="resolution-pill">TLOA GRAPHICS</span></div>
+      <p class="section-copy">A gráfica interpreta os comandos atômicos e os representa no palco vertical. As posições são relativas ao centro: <code>0,0</code> representa o centro exato do vídeo.</p>
+      <div class="section-grid">
+        <div class="setting-card"><strong>ATOM.P / ATOM.N / ATOM.E</strong><p class="muted">Define prótons, nêutrons e elétrons de cada átomo.</p></div>
+        <div class="setting-card"><strong>ATOM.POS</strong><p class="muted">Define a posição do átomo no espaço gráfico.</p></div>
+        <div class="setting-card"><strong>ATOM.STRING</strong><p class="muted">Declara quais identificadores de átomos estarão conectados.</p></div>
+        <div class="setting-card"><strong>ATOM.WEB</strong><p class="muted">Determina visualmente a quantidade de cordas em cada ligação (1, 2 ou 3).</p></div>
+      </div>
+      <div class="diagnostics" style="margin-top:14px"><span class="diagnostic-icon">!</span><span>Protótipo visual: a engine representa as conexões solicitadas, sem impor regras de valência ou validar se a estrutura é quimicamente possível.</span></div>
+    </section>
+  </section>
+
+  <footer class="footer"><span>FGP · FREE GAME PLANT</span><span>TLOA SHORTS ENGINE · ATOMIC MEDIA WORKSHOP v0.1.0</span></footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
+  const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, backgroundImage: null, backgroundName: '' };
+  const example = `GRAFHICA: "TLOA"
+ATOM.NAME: HidrogenioA
+ATOM.P: 1
+ATOM.N: 0
+ATOM.E: 1
+ATOM.POS: -190,0
+ATOM.STRING: HidrogenioA, OxigenioA
+ATOM.WEB: HidrogenioA, 1, OxigenioA
+
+ATOM.NAME: OxigenioA
+ATOM.P: 8
+ATOM.N: 8
+ATOM.E: 8
+ATOM.POS: 190,0
+ATOM.STRING: OxigenioA, HidrogenioA
+ATOM.WEB: OxigenioA, 1, HidrogenioA`;
+  function drawBase(){
+    ctx.fillStyle='#101817';ctx.fillRect(0,0,1080,1920);
+    if($('background-visible').checked && state.backgroundImage){
+      const img=state.backgroundImage, mode=$('background-mode').value;
+      let w=1080,h=1920,x=0,y=0;
+      if(mode==='contain'){const s=Math.min(1080/img.width,1920/img.height);w=img.width*s;h=img.height*s;x=(1080-w)/2;y=(1920-h)/2}
+      else if(mode==='center'){w=img.width;h=img.height;x=(1080-w)/2;y=(1920-h)/2}
+      else {const s=Math.max(1080/img.width,1920/img.height);w=img.width*s;h=img.height*s;x=(1080-w)/2;y=(1920-h)/2}
+      ctx.drawImage(img,x,y,w,h);
+    } else {
+      ctx.fillStyle='#17241f';ctx.fillRect(0,0,1080,1920);
+      ctx.strokeStyle='#34504355';ctx.lineWidth=2;
+      for(let x=0;x<=1080;x+=90){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1920);ctx.stroke()}
+      for(let y=0;y<=1920;y+=90){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1080,y);ctx.stroke()}
+      ctx.fillStyle='#d7ed8b22';ctx.beginPath();ctx.arc(540,960,340,0,Math.PI*2);ctx.fill();
+    }
+  }
+  function drawAtoms(){
+    if(!$('graphics-visible').checked)return;
+    const byName=new Map(state.atoms.map(a=>[a.name,a]));
+    state.bonds.forEach(b=>{
+      const a=byName.get(b.from), targets=b.targets;
+      if(!a)return;
+      targets.forEach(name=>{
+        const t=byName.get(name);if(!t)return;
+        const x1=540+a.x,y1=960+a.y,x2=540+t.x,y2=960+t.y;
+        const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,px=-dy/len,py=dx/len;
+        ctx.strokeStyle='#d7ed8b';ctx.lineWidth=8;ctx.lineCap='round';
+        for(let i=0;i<b.count;i++){const offset=(i-(b.count-1)/2)*15;ctx.beginPath();ctx.moveTo(x1+px*offset,y1+py*offset);ctx.lineTo(x2+px*offset,y2+py*offset);ctx.stroke()}
+      });
+    });
+    state.atoms.forEach(a=>{
+      const x=540+a.x,y=960+a.y,r=62;
+      ctx.save();ctx.shadowColor='#a7e3bd66';ctx.shadowBlur=28;
+      ctx.fillStyle='#203d31';ctx.strokeStyle='#a7e3bd';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+      const total=Math.max(1,a.p+a.n);
+      for(let i=0;i<Math.min(total,40);i++){
+        const ang=i*2.399,rad=total<8?14:22+(i%3)*9;
+        ctx.fillStyle=i<a.p?'#e58b75':'#e7bd70';ctx.beginPath();ctx.arc(x+Math.cos(ang)*rad,y+Math.sin(ang)*rad,7,0,Math.PI*2);ctx.fill();
+      }
+      const e=Math.min(a.e,24);
+      for(let i=0;i<e;i++){
+        const angle=(Math.PI*2*i/Math.max(1,e))-Math.PI/2;
+        const orbit=92+(Math.floor(i/8)*22);
+        ctx.strokeStyle='#a7e3bd66';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,orbit,orbit*.62,0,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle='#d7ed8b';ctx.beginPath();ctx.arc(x+Math.cos(angle)*orbit,y+Math.sin(angle)*orbit*.62,8,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle='#f1f4e8';ctx.textAlign='center';ctx.font='bold 24px system-ui';ctx.fillText(a.name,x,y+105);
+      ctx.fillStyle='#c0d2c4';ctx.font='18px system-ui';ctx.fillText('P '+a.p+'  N '+a.n+'  E '+a.e,x,y+133);
+    });
+  }
+  function drawMaster(){
+    if(!$('master-visible').checked||!state.masterImage)return;
+    const img=state.masterImage,scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,1080-w-24,1920-h-24,w,h);
+  }
+  function render(){
+    drawBase();drawAtoms();
+    if($('master-front').checked)drawMaster();
+    $('atom-count').textContent=state.atoms.length;
+    $('bond-count').textContent=state.bonds.reduce((n,b)=>n+b.targets.length,0);
+    $('stage-placeholder').classList.toggle('hidden',!!(state.atoms.length||state.backgroundImage||state.masterImage));
+    $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
+  }
+  function parse(){
+    const lines=$('script-input').value.split(/\r?\n/), atoms=new Map(), strings=[], webs=[];
+    let current=null, started=false, errors=[];
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i].trim();if(!line||line.startsWith('//'))continue;
+      const m=line.match(/^([A-Z.]+)\s*:\s*(.*)$/);if(!m)continue;
+      const key=m[1],value=m[2].trim();
+      if(key==='GRAFHICA'){started=true;continue}
+      if(key==='ATOM.NAME'){const name=value.replace(/^["']|["']$/g,'').trim();if(!name){errors.push('ATOM.NAME vazio na linha '+(i+1));continue}current={name,p:0,n:0,e:0,x:0,y:0};atoms.set(name,current);continue}
+      if(!key.startsWith('ATOM.'))continue;
+      if(!current){errors.push('Defina ATOM.NAME antes de '+key+' (linha '+(i+1)+').');continue}
+      if(['ATOM.P','ATOM.N','ATOM.E'].includes(key)){
+        const num=Number(value);if(!Number.isInteger(num)||num<0){errors.push(key+' precisa ser um inteiro não negativo.');continue}
+        current[{ 'ATOM.P':'p','ATOM.N':'n','ATOM.E':'e'}[key]]=num;
+      } else if(key==='ATOM.POS'){
+        const xy=value.split(',').map(v=>Number(v.trim()));if(xy.length!==2||xy.some(v=>!Number.isFinite(v))){errors.push('ATOM.POS inválido na linha '+(i+1));continue}current.x=xy[0];current.y=xy[1];
+      } else if(key==='ATOM.STRING'){
+        const parts=value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length>1)strings.push({from:parts[0],targets:parts.slice(1)});
+      } else if(key==='ATOM.WEB'){
+        const parts=value.split(',').map(v=>v.trim()).filter(Boolean),count=Number(parts[1]);
+        if(parts.length<3||![1,2,3].includes(count)){errors.push('ATOM.WEB: use Nome, 1|2|3, NomeA, NomeB... (linha '+(i+1)+').');continue}
+        webs.push({from:parts[0],count,targets:parts.slice(2)});
+      }
+    }
+    state.atoms=[...atoms.values()];
+    state.bonds=webs.length?webs:strings.map(s=>({...s,count:1}));
+    const missing=state.bonds.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
+    if(missing.length)errors.push('Identificadores não encontrados: '+[...new Set(missing)].join(', '));
+    $('diagnostics').innerHTML='<span class="diagnostic-icon">'+(errors.length?'!':'✓')+'</span><span>'+(errors.length?errors.join(' '):'Comandos interpretados. '+state.atoms.length+' átomo(s) e '+state.bonds.length+' grupo(s) de ligação.')+'</span>';
+    $('diagnostics').style.borderColor=errors.length?'#9d6454':'#526c58';
+    render();
+  }
+  function addFiles(files){
+    state.masterFiles=[...state.masterFiles,...[...files].filter(f=>f.type.startsWith('image/'))];
+    const chips=state.masterFiles.map((f,i)=>'<button class="asset-chip" type="button" data-master-index="'+i+'">'+f.name.replace(/[&<>"]/g,'')+'</button>').join('');
+    $('master-assets').innerHTML=chips||'<span class="muted">Nenhuma expressão importada.</span>';
+    if(state.masterFiles.length){const first=state.masterFiles[0];const url=URL.createObjectURL(first);const img=new Image();img.onload=()=>{state.masterImage=img;render()};img.src=url}
+    $('master-status').textContent=state.masterFiles.length+' imagem(ns) carregada(s). Primeira imagem selecionada para a prévia.';
+    updateAssetCount();
+  }
+  function updateAssetCount(){$('asset-summary').textContent=(state.masterFiles.length+(state.backgroundImage?1:0))+' arquivo(s) carregado(s) nesta sessão.'}
+  document.querySelectorAll('.tab-button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-button').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+btn.dataset.tab))}));
+  $('example-script').addEventListener('click',()=>{$('script-input').value=example;parse()});
+  $('analyze-script').addEventListener('click',parse);$('refresh-preview').addEventListener('click',()=>{parse();render()});
+  $('clear-preview').addEventListener('click',()=>{state.atoms=[];state.bonds=[];render();$('diagnostics').innerHTML='<span class="diagnostic-icon">i</span><span>Prévia limpa.</span>'});
+  $('master-folder').addEventListener('change',e=>addFiles(e.target.files));$('master-single').addEventListener('change',e=>addFiles(e.target.files));
+  $('master-assets').addEventListener('click',e=>{const btn=e.target.closest('[data-master-index]');if(!btn)return;const file=state.masterFiles[Number(btn.dataset.masterIndex)],url=URL.createObjectURL(file),img=new Image();img.onload=()=>{state.masterImage=img;render();$('master-status').textContent='Expressão ativa: '+file.name};img.src=url});
+  $('background-file').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{state.backgroundImage=img;state.backgroundName=file.name;$('background-assets').innerHTML='<span class="asset-chip">'+file.name.replace(/[&<>"]/g,'')+'</span>';$('background-status').textContent='Fundo ativo: '+file.name;updateAssetCount();render()};img.src=url});
+  ['master-visible','master-front','background-visible','background-mode','graphics-visible'].forEach(id=>$(id).addEventListener('change',render));
+  $('reset-assets').addEventListener('click',()=>{state.masterFiles=[];state.masterImage=null;state.backgroundImage=null;state.backgroundName='';$('master-folder').value='';$('master-single').value='';$('background-file').value='';$('master-assets').innerHTML='<span class="muted">Nenhuma expressão importada.</span>';$('background-assets').innerHTML='<span class="muted">Nenhum fundo importado.</span>';$('master-status').textContent='Nenhuma expressão carregada.';$('background-status').textContent='Sem fundo personalizado.';updateAssetCount();render()});
+  render();
+})();
+</script>
+</body>
+</html>
