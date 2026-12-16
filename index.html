@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b1b">
   <meta name="description" content="FGP TLOA Shorts Engine — estúdio de composição audiovisual e gráfica atômica.">
-  <title>FGP TLOA Shorts Engine · v0.3.0</title>
+  <title>FGP TLOA Shorts Engine · v0.4.0</title>
   <style>
     :root{color-scheme:dark;--bg:#101817;--panel:#182321;--panel2:#1d2c29;--line:#30433d;--text:#edf4e8;--muted:#9aada1;--mint:#a7e3bd;--lime:#d7ed8b;--gold:#e7bd70;--coral:#e58b75;--shadow:0 18px 48px #07100ecc}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#24453a 0,transparent 34%),radial-gradient(ellipse at 92% 12%,#4a3924 0,transparent 28%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -45,7 +45,7 @@
         <div class="panel-heading"><div><p class="eyebrow">TLOA SCRIPT EDITOR</p><h2>Roteiro de produção</h2></div><button class="button button-quiet" id="example-script">Carregar exemplo</button></div>
         <div class="toolbar"><span class="language-pill">● TLOA SCRIPT · RASCUNHO</span><span class="editor-hint">Uma instrução por linha</span></div>
         <textarea id="script-input" spellcheck="false" autocomplete="off" autocorrect="off" placeholder='GRAFHICA: "TLOA"&#10;ATOM.NAME: HidrogenioA&#10;ATOM.P: 1&#10;ATOM.N: 0&#10;ATOM.E: 1&#10;ATOM.POS: 0,0'></textarea>
-        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>GRAFHICA.DURATION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
+        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>GRAFHICA.DURATION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.ZOOM</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
         <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Editor pronto. Aguardando roteiro.</span></div>
       </section>
       <section class="panel">
@@ -104,25 +104,34 @@
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
   const state = { atoms: [], bonds: [], masterFiles: [], masterImage: null, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [] };
   const example = `GRAFHICA.OPEN
-GRAFHICA.DURATION: 8
+GRAFHICA.DURATION: 10
+
+ATOM.NAME: Oxigenio
+ATOM.P: 8
+ATOM.N: 8
+ATOM.E: 8
+ATOM.POS: 0,0
+ATOM.ZOOM: 0.72
+
 ATOM.NAME: HidrogenioA
 ATOM.P: 1
 ATOM.N: 0
 ATOM.E: 1
-ATOM.POS: -190,0
-ATOM.STRING: HidrogenioA, OxigenioA
-ATOM.WEB: HidrogenioA, 1, OxigenioA
+ATOM.POS: -180,-100
+ATOM.ZOOM: 0.42
 
-ATOM.NAME: OxigenioA
-ATOM.P: 8
-ATOM.N: 8
-ATOM.E: 8
-ATOM.POS: 190,0
-ATOM.STRING: OxigenioA, HidrogenioA
-ATOM.WEB: OxigenioA, 1, HidrogenioA
+ATOM.NAME: HidrogenioB
+ATOM.P: 1
+ATOM.N: 0
+ATOM.E: 1
+ATOM.POS: 180,-100
+ATOM.ZOOM: 0.42
+
+ATOM.STRING: Oxigenio, HidrogenioA, HidrogenioB
+ATOM.WEB: Oxigenio, 1, HidrogenioA, HidrogenioB
 GRAFHICA.CLOSE`;
-  // Renderização pixel art: fundo espacial limpo, núcleo em partículas e órbitas 3D.
-  const PIXEL = 6;
+  // Renderização pixel art aprimorada: partículas volumétricas, elétrons vermelhos e escala individual.
+  const PIXEL = 4;
   const clock = { time: 0, last: 0 };
   const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
   const snap = v=>Math.round(v/PIXEL)*PIXEL;
@@ -158,7 +167,7 @@ GRAFHICA.CLOSE`;
     return {x:u*c-v*ct*s,y:u*s+v*ct*c,z:v*st};
   }
   function drawOrbit(atom,index,now,front){
-    const cx=540+atom.x,cy=960+atom.y+atom.floatY,base=112+index*25;
+    const z=atom.zoom??1,cx=540+atom.x,cy=960+atom.y+atom.floatY,base=(index===0?158:158+index*34)*z;
     const rotation=now*(.00013+index*.000025)+atom.phase+index*.82;
     const tilt=.38+Math.sin(now*.00032+atom.phase+index)*.38;
     const rx=base,ry=base*(.60+index*.025),segments=100;
@@ -175,27 +184,27 @@ GRAFHICA.CLOSE`;
       const p=orbitPoint(theta,rx,ry,rotation,tilt);
       if((p.z>=0)!==front)continue;
       const ex=cx+p.x,ey=cy+p.y;
-      const size=front?12:10;
-      pixelBall(ex,ey,size,'#73d9ff','#174f91');
-      ctx.fillStyle='#06264b';ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('-',snap(ex),snap(ey)+1);
+      const size=(front?13:11)*z;
+      pixelBall(ex,ey,size,'#ed334b','#761426');
+      ctx.fillStyle='#fff0f2';ctx.font=`bold ${Math.max(12,Math.round(15*z))}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('−',snap(ex),snap(ey)+1);
     }
   }
   function drawNucleus(atom){
-    const cx=540+atom.x,cy=960+atom.y+atom.floatY;
+    const z=atom.zoom??1,cx=540+atom.x,cy=960+atom.y+atom.floatY;
     const total=atom.p+atom.n;
     if(!total)return;
-    const radius=clamp(22+Math.sqrt(total)*7,28,104);
+    const radius=clamp(22+Math.sqrt(total)*7,28,104)*z;
     // Partículas compactadas em um núcleo de distribuição pseudoaleatória estável.
     for(let i=0;i<total;i++){
       const angle=i*2.399963229728653+atom.phase;
       const spread=Math.sqrt((i+.5)/total)*radius*.78;
       const x=cx+Math.cos(angle)*spread,y=cy+Math.sin(angle)*spread;
       const proton=i<atom.p;
-      const pr=clamp(13-Math.sqrt(total)*.35,7,13);
+      const pr=clamp(13-Math.sqrt(total)*.35,7,13)*z;
       pixelBall(x,y,pr,proton?'#267fe8':'#929eae',proton?'#123d87':'#465363');
       ctx.fillStyle=proton?'#071f55':'#26313d';
-      ctx.font='bold 16px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font=`900 ${Math.max(12,Math.round(17*z))}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(proton?'+':'n',snap(x),snap(y)+1);
     }
   }
@@ -224,12 +233,16 @@ GRAFHICA.CLOSE`;
       for(let shell=0;shell<shells;shell++)drawOrbit(a,shell,now,false);
       drawNucleus(a);
       for(let shell=0;shell<shells;shell++)drawOrbit(a,shell,now,true);
-      const x=540+a.x,y=960+a.y+a.floatY;
-      ctx.textAlign='center';ctx.textBaseline='alphabetic';
-      ctx.fillStyle='#e6f4ff';ctx.font='bold 25px monospace';
-      ctx.fillText(a.name,snap(x),snap(y+142));
-      ctx.fillStyle='#9fc8ed';ctx.font='bold 18px monospace';
-      ctx.fillText('P '+a.p+'  N '+a.n+'  E '+a.e,snap(x),snap(y+170));
+      const x=540+a.x,y=960+a.y+a.floatY,z=a.zoom??1;
+      const labelY=y+(205*z);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font=`900 ${Math.max(18,Math.round(30*z))}px Arial`;
+      ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#06152f';
+      ctx.strokeText(a.name,snap(x),snap(labelY));ctx.fillStyle='#ffffff';ctx.fillText(a.name,snap(x),snap(labelY));
+      ctx.font=`800 ${Math.max(13,Math.round(19*z))}px Arial`;
+      ctx.lineWidth=4;ctx.strokeStyle='#06152f';ctx.fillStyle='#d6eaff';
+      const stats='P '+a.p+'   N '+a.n+'   E '+a.e;
+      ctx.strokeText(stats,snap(x),snap(labelY+30*z));ctx.fillText(stats,snap(x),snap(labelY+30*z));
     });
   }
   function drawMaster(){
@@ -299,10 +312,11 @@ GRAFHICA.CLOSE`;
         if(block!=='GRAFHICA'){issue(i,'Comandos ATOM.* precisam estar dentro de GRAFHICA.OPEN e GRAFHICA.CLOSE.');continue}
         const m=line.match(/^([A-Z.]+)\s*:\s*(.*)$/);if(!m){issue(i,'Sintaxe inválida de comando atômico.');continue}
         const key=m[1],value=m[2].trim();
-        if(key==='ATOM.NAME'){const name=value.replace(/^["']|["']$/g,'').trim();if(!name){issue(i,'ATOM.NAME vazio.');continue}current={name,p:0,n:0,e:0,x:0,y:0};atoms.set(name,current);continue}
+        if(key==='ATOM.NAME'){const name=value.replace(/^["']|["']$/g,'').trim();if(!name){issue(i,'ATOM.NAME vazio.');continue}current={name,p:0,n:0,e:0,x:0,y:0,zoom:null};atoms.set(name,current);continue}
         if(!current){issue(i,'Defina ATOM.NAME antes de '+key+'.');continue}
         if(['ATOM.P','ATOM.N','ATOM.E'].includes(key)){const num=Number(value);if(!Number.isInteger(num)||num<0){issue(i,key+' precisa ser inteiro não negativo.');continue}current[{'ATOM.P':'p','ATOM.N':'n','ATOM.E':'e'}[key]]=num}
         else if(key==='ATOM.POS'){const xy=value.split(',').map(v=>Number(v.trim()));if(xy.length!==2||xy.some(v=>!Number.isFinite(v))){issue(i,'ATOM.POS inválido.');continue}current.x=xy[0];current.y=xy[1]}
+        else if(key==='ATOM.ZOOM'){const zoom=Number(value);if(!Number.isFinite(zoom)||zoom<0.1||zoom>3){issue(i,'ATOM.ZOOM precisa ser um número entre 0.1 e 3.0.');continue}current.zoom=zoom}
         else if(key==='ATOM.STRING'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length<2){issue(i,'ATOM.STRING precisa indicar ao menos um destino.');continue}strings.push({from:parts[0],targets:parts.slice(1),line:i})}
         else if(key==='ATOM.WEB'){const parts=value.split(',').map(v=>v.trim()).filter(Boolean),count=Number(parts[1]);if(parts.length<3||![1,2,3].includes(count)){issue(i,'ATOM.WEB: use Nome, 1|2|3, NomeA, NomeB...');continue}webs.push({from:parts[0],count,targets:parts.slice(2),line:i})}
         else issue(i,'Comando não reconhecido: '+key+'.');
@@ -310,6 +324,7 @@ GRAFHICA.CLOSE`;
       else issue(i,'Linha ou comando não reconhecido: '+line+'.');
     }
     if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
+    for(const a of atoms.values())if(a.zoom===null)issue(rawLines.length-1,'ATOM.ZOOM é obrigatório para o átomo '+a.name+'.');
     for(const st of strings){const web=webs.find(w=>w.from===st.from);if(!web)issue(st.line,'ATOM.WEB obrigatório após ATOM.STRING para '+st.from+'.');else if(st.targets.some(t=>!web.targets.includes(t)))issue(st.line,'ATOM.WEB não contém todos os destinos de ATOM.STRING.')}
     const missing=webs.flatMap(b=>[b.from,...b.targets]).filter(n=>!atoms.has(n));
     if(missing.length)issue(webs.find(b=>[b.from,...b.targets].some(n=>!atoms.has(n))).line,'Identificadores não encontrados: '+[...new Set(missing)].join(', ')+'.');
