@@ -396,6 +396,8 @@ GRAFHICA.CLOSE`;
     if(missing.length)issue(webs.find(b=>[b.from,...b.targets].some(n=>!atoms.has(n))).line,'Identificadores não encontrados: '+[...new Set(missing)].join(', ')+'.');
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
     state.masterVisible=masterVisible;state.masterDirection=masterDirection;
+    const lastExpression=timeline.filter(item=>item.type==='masterflower'&&(item.action==='ask'||item.action==='silent')).at(-1);
+    if(lastExpression)selectMasterExpression(lastExpression.action,lastExpression.expression);
     const lastMaster=timeline.filter(item=>item.type==='masterflower'&&['ask','silent','open','ocult','direction'].includes(item.action)).at(-1);
     if(lastMaster)applyMasterEvent(lastMaster);else render();
     $('script-input').value=rawLines.map((line,i)=>annotations.has(i)?line+' //erro de sintaxe':line).join('\n');
