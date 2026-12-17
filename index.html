@@ -320,7 +320,7 @@ DURATION: 1`;
   }
   function drawBase(){
     if(state.whiteMoment){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1920);return}
-    if(state.activeVideo&&state.activeVideo.readyState>=2){const vw=state.activeVideo.videoWidth||1080,vh=state.activeVideo.videoHeight||1920,scale=Math.max(1080/vw,1920/vh),w=vw*scale,h=vh*scale;ctx.drawImage(state.activeVideo,(1080-w)/2,(1920-h)/2,w,h);return}
+    if(state.activeVideoId!==null&&state.activeVideo&&state.activeVideo.readyState>=2){const vw=state.activeVideo.videoWidth||1080,vh=state.activeVideo.videoHeight||1920,scale=Math.max(1080/vw,1920/vh),w=vw*scale,h=vh*scale;ctx.drawImage(state.activeVideo,(1080-w)/2,(1920-h)/2,w,h);return}
     const palettes={SPACE:['#071a3c','#0b2d63','#06152f'],SUN:['#301c35','#a54c38','#f4a64c'],WATER:['#062d4b','#087e9c','#041b38'],STAR:['#090e2b','#29245f','#080d25'],INDUSTRY:['#1c2632','#48515a','#111923'],FUSION:['#1d1238','#50307e','#090d2b'],MOLECULE:['#071a3c','#174b69','#06152f'],ISOTOPE:['#101b3c','#294c82','#09152e']};
     const p=palettes[state.scene]||palettes.SPACE,g=ctx.createLinearGradient(0,0,1080,1920);
     g.addColorStop(0,p[0]);g.addColorStop(.5,p[1]);g.addColorStop(1,p[2]);ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
@@ -600,7 +600,7 @@ DURATION: 1`;
     if(pendingMasterSubtitle)issue(rawLines.length-1,'MASTERFLOWER.SUBTITLE precisa ser seguido por MASTERFLOWER.ASK.');
     if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
-    state.scene=currentScene;state.totalDuration=timeline.reduce((sum,e)=>sum+(e.type==='duration'||e.type==='masterflower'?e.duration||0:0),0);
+    state.scene=currentScene;state.totalDuration=timeline.reduce((sum,e)=>sum+(e.type==='duration'||e.type==='masterflower'||(e.type==='block-open'&&e.block==='VIDEO')?e.duration||0:0),0);
     state.masterVisible=masterVisible;state.masterDirection=masterDirection;
     const lastExpression=timeline.filter(item=>item.type==='masterflower'&&(item.action==='ask'||item.action==='silent')).at(-1);
     if(lastExpression)selectMasterExpression(lastExpression.action,lastExpression.expression);
@@ -618,7 +618,7 @@ DURATION: 1`;
     selectMasterExpression('silent','normal');render();
     state.playing=true;$('play-timeline').textContent='■ Parar roteiro';
     let index=0;
-    const finish=()=>{state.playing=false;state.playTimer=null;$('play-timeline').textContent='▶ Reproduzir roteiro';$('scene-status').textContent='ROTEIRO CONCLUÍDO';render()};
+    const finish=()=>{stopVideoClip();state.playing=false;state.playTimer=null;$('play-timeline').textContent='▶ Reproduzir roteiro';$('scene-status').textContent='ROTEIRO CONCLUÍDO';render()};
     const advance=()=>{
       if(!state.playing)return;
       if(index>=state.timeline.length){finish();return}
@@ -638,7 +638,7 @@ DURATION: 1`;
   }
   function stopTimeline(){
     state.playing=false;if(state.playTimer)clearTimeout(state.playTimer);state.playTimer=null;
-    $('play-timeline').textContent='▶ Reproduzir roteiro';state.whiteMoment=false;state.recording=false;render();
+    $('play-timeline').textContent='▶ Reproduzir roteiro';state.whiteMoment=false;state.recording=false;stopVideoClip();render();
   }
   function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
   async function exportVideo(){
