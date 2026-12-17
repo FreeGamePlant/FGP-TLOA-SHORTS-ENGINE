@@ -371,6 +371,16 @@ DURATION: 1`;
     const p=palettes[state.scene]||palettes.SPACE,g=ctx.createLinearGradient(0,0,1080,1920);
     g.addColorStop(0,p[0]);g.addColorStop(.48,p[1]);g.addColorStop(1,p[2]);ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
     drawScenery();
+    // Camada atmosférica comum: partículas de primeiro plano discretas e animadas.
+    const ambientColor=state.scene==='SUN'||state.scene==='INDUSTRY'?'#ffc477':state.scene==='WATER'||state.scene==='MOLECULE'?'#8deeff':state.scene==='FUSION'?'#d3a6ff':'#c8ddff';
+    for(let i=0;i<34;i++){
+      const x=(i*283+Math.sin(clock.time*.00022+i*1.9)*24+1080)%1080;
+      const y=(i*419+clock.time*(.006+(i%4)*.002))%1920;
+      const r=i%9===0?5:3;
+      ctx.globalAlpha=.18+.22*(.5+.5*Math.sin(clock.time*.001+i));
+      pixelRect(x,y,r,r,ambientColor);
+    }
+    ctx.globalAlpha=1;
     // Vinheta cinematográfica: preserva a leitura no centro e aprofunda as bordas.
     const vignette=ctx.createRadialGradient(540,850,260,540,900,1250);
     vignette.addColorStop(0,'#00000000');vignette.addColorStop(.72,'#02061122');vignette.addColorStop(1,'#01030dcc');
@@ -516,7 +526,7 @@ DURATION: 1`;
     return {x:u*c-v*ct*s,y:u*s+v*ct*c,z:v*st};
   }
   function drawOrbit(atom,index,now,front){
-    const z=atom.zoom??1,cx=540+atom.x,cy=960+atom.y+atom.floatY,base=(index===0?158:158+index*34)*z;
+    const z=atom.zoom??1,cx=540+atom.x,cy=960+atom.y+atom.floatY,base=(index===0?205:205+index*42)*z;
     const rotation=now*(.00013+index*.000025)+atom.phase+index*.82;
     const tilt=.38+Math.sin(now*.00032+atom.phase+index)*.38;
     const rx=base,ry=base*(.60+index*.025),segments=100;
@@ -552,10 +562,11 @@ DURATION: 1`;
       const angle=i*2.399963229728653+atom.phase;
       const spread=Math.sqrt((i+.5)/total)*radius*.78;
       const x=cx+Math.cos(angle)*spread,y=cy+Math.sin(angle)*spread;
-      const proton=i<atom.p,pr=clamp(13-Math.sqrt(total)*.35,7,13)*z;
-      pixelBall(x,y,pr,proton?'#318fff':'#aab8c8',proton?'#0b397e':'#536477');
-      ctx.fillStyle=proton?'#eaf5ff':'#263747';
-      ctx.font=`900 ${Math.max(12,Math.round(17*z))}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
+      const proton=i<atom.p,pr=clamp(22-Math.sqrt(total)*.28,16,22)*z;
+      pixelBall(x,y,pr,proton?'#258cff':'#aeb9c7',proton?'#092f70':'#46566a');
+      // Reflexo superior e contorno mais contrastante para distinguir as partículas.
+      ctx.fillStyle=proton?'#d9efff':'#edf2f7';
+      ctx.font=`900 ${Math.max(13,Math.round(18*z))}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(proton?'+':'n',snap(x),snap(y)+1);
     }
   }
@@ -585,15 +596,22 @@ DURATION: 1`;
       drawNucleus(a);
       for(let shell=0;shell<shells;shell++)drawOrbit(a,shell,now,true);
       const x=540+a.x,y=960+a.y+a.floatY,z=a.zoom??1;
-      const labelY=y+(205*z);
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font=`900 ${Math.max(18,Math.round(30*z))}px Arial`;
-      ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#06152f';
-      ctx.strokeText(a.name,snap(x),snap(labelY));ctx.fillStyle='#ffffff';ctx.fillText(a.name,snap(x),snap(labelY));
-      ctx.font=`800 ${Math.max(13,Math.round(19*z))}px Arial`;
-      ctx.lineWidth=4;ctx.strokeStyle='#06152f';ctx.fillStyle='#d6eaff';
+      // Cartão tipográfico vetorial: texto liso e grande, com contraste de alto nível.
+      const cardY=y+(330*z),cardW=clamp(300*z,228,292),cardH=92,left=x-cardW/2,top=cardY-cardH/2;
+      ctx.save();
+      ctx.shadowColor='#000000aa';ctx.shadowBlur=24;ctx.shadowOffsetY=8;
+      ctx.fillStyle='#061326eF';ctx.beginPath();ctx.roundRect(left,top,cardW,cardH,16);ctx.fill();
+      ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.strokeStyle='#8ddcffaa';ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#4dc8ff';ctx.fillRect(left+16,top+14,5,cardH-28);
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+      ctx.font='900 31px Arial, sans-serif';ctx.fillStyle='#ffffff';
+      ctx.shadowColor='#79cfff99';ctx.shadowBlur=10;ctx.fillText(a.name,snap(x),snap(top+30),cardW-34);
+      ctx.shadowBlur=0;
+      ctx.font='800 22px Arial, sans-serif';ctx.fillStyle='#d9ecff';
       const stats='P '+a.p+'   N '+a.n+'   E '+a.e;
-      ctx.strokeText(stats,snap(x),snap(labelY+30*z));ctx.fillText(stats,snap(x),snap(labelY+30*z));
+      ctx.fillText(stats,snap(x),snap(top+66),cardW-30);
+      ctx.restore();
     });
   }
   function drawMaster(now=performance.now()){
