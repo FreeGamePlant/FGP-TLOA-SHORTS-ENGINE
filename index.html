@@ -389,15 +389,11 @@ DURATION: 1`;
     for(let i=0;i<42;i++){const x=(i*193+41)%1080,y=(i*317+89)%1920;ctx.fillStyle=i%3?'#ffffff08':'#8bd8ff0a';ctx.fillRect(x,y,4,4)}
   }
   function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(snap(x),snap(y),Math.ceil(w/PIXEL)*PIXEL,Math.ceil(h/PIXEL)*PIXEL)}
-  async function startVideoClip(id){
-    const clip=state.videos.find(v=>v.id===Number(id));
-    if(!clip)throw new Error('Vídeo ID '+id+' não encontrado na biblioteca desta sessão.');
-    if(clip.ready)await clip.ready;
-    if(!Number.isFinite(clip.duration)||clip.duration<=0)throw new Error('Não foi possível determinar a duração de '+clip.name+'. Reimporte o arquivo.');
-    if(!state.activeVideo){state.activeVideo=document.createElement('video');state.activeVideo.muted=true;state.activeVideo.playsInline=true;state.activeVideo.preload='auto'}
-    const video=state.activeVideo;
-    video.pause();
-    state.activeVideoId=clip.id;
+  async function waitForVideoFrame(clip){
+    const video=clip.element;
+    if(!video)throw new Error('Elemento de reprodução ausente para '+clip.name+'.');
+    if(video.readyState>=2)return;
+    video.preload='auto';
     await new Promise((resolve,reject)=>{
       let settled=false;
       const cleanup=()=>{video.removeEventListener('loadeddata',ready);video.removeEventListener('error',failed)};
@@ -405,10 +401,20 @@ DURATION: 1`;
       const failed=()=>{if(settled)return;settled=true;cleanup();reject(new Error('Falha ao decodificar o vídeo '+clip.name+'.'))};
       video.addEventListener('loadeddata',ready,{once:true});
       video.addEventListener('error',failed,{once:true});
-      video.src=clip.url;
       video.load();
       if(video.readyState>=2)ready();
     });
+  }
+  async function startVideoClip(id){
+    const clip=state.videos.find(v=>v.id===Number(id));
+    if(!clip)throw new Error('Vídeo ID '+id+' não encontrado na biblioteca desta sessão.');
+    if(clip.ready)await clip.ready;
+    if(!Number.isFinite(clip.duration)||clip.duration<=0)throw new Error('Não foi possível determinar a duração de '+clip.name+'. Reimporte o arquivo.');
+    await waitForVideoFrame(clip);
+    if(state.activeVideo&&state.activeVideo!==clip.element)state.activeVideo.pause();
+    const video=clip.element;
+    video.muted=true;video.playsInline=true;
+    state.activeVideo=video;state.activeVideoId=clip.id;
     video.currentTime=0;
     await video.play();
     return true;
@@ -854,15 +860,19 @@ DURATION: 1`;
     $('play-timeline').textContent='▶ Reproduzir roteiro';state.whiteMoment=false;state.recording=false;stopVideoClip();render();
   }
   function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-  async function waitForVideosReady(){
-    const clips=state.videos.slice();
+  async function waitForVideosReady(decode=false){
+    const ids=[...new Set(state.timeline.filter(event=>event.type==='block-open'&&event.block==='VIDEO').map(event=>Number(event.videoId)))];
+    const clips=ids.map(id=>state.videos.find(clip=>clip.id===id));
+    if(clips.some(clip=>!clip))throw new Error('Um dos VIDEO.ID do roteiro não existe na biblioteca desta sessão.');
     await Promise.all(clips.map(async clip=>{
       if(clip.ready)await clip.ready;
       if(!Number.isFinite(clip.duration)||clip.duration<=0)throw new Error('Não foi possível ler a duração de '+clip.name+'. Remova e importe esse vídeo novamente.');
+      if(decode)await waitForVideoFrame(clip);
     }));
   }
   async function analyzeScriptWhenReady(){
-    try{await waitForVideosReady();parse()}
+    parse();
+    try{await waitForVideosReady(false);parse()}
     catch(error){$('diagnostics').innerHTML='<span class="diagnostic-icon">!</span><span>'+error.message.replace(/[&<>"]/g,'')+'</span>';$('diagnostics').style.borderColor='#9d6454'}
   }
   async function convertWebMToMP4(blob){
@@ -912,8 +922,8 @@ DURATION: 1`;
   }
   async function exportVideo(){
     if(state.recording||state.playing)return;
-    try{await waitForVideosReady()}catch(error){$('render-status').textContent=error.message;return}
     parse();
+    try{await waitForVideosReady(true);parse()}catch(error){$('render-status').textContent=error.message;return}
     if(document.querySelector('#diagnostics').textContent.includes('!')){$('render-status').textContent='Corrija os erros do roteiro antes de renderizar.';return}
     if(!window.MediaRecorder||!canvas.captureStream){$('render-status').textContent='Este navegador não oferece gravação de canvas. Use uma versão recente do Chrome ou Edge.';return}
     const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -1016,28 +1026,23 @@ DURATION: 1`;
   }
   function importVideos(files){
     [...files].filter(f=>f.type.startsWith('video/')).forEach(file=>{
-      const entry={id:state.nextVideoId++,name:file.name,url:URL.createObjectURL(file),duration:null,ready:null,error:null};
+      const probe=document.createElement('video');
+      const entry={id:state.nextVideoId++,name:file.name,url:URL.createObjectURL(file),duration:null,ready:null,error:null,element:probe};
       state.videos.push(entry);
-      const probe=document.createElement('video'),probeUrl=URL.createObjectURL(file);
-      probe.preload='metadata';
+      probe.muted=true;probe.playsInline=true;probe.preload='metadata';
       entry.ready=new Promise((resolve,reject)=>{
         probe.onloadedmetadata=()=>{
           entry.duration=Number.isFinite(probe.duration)?probe.duration:null;
-          probe.onloadedmetadata=null;probe.onerror=null;
-          URL.revokeObjectURL(probeUrl);
-          probe.removeAttribute('src');probe.load();
           renderVideoLibrary();
           if(Number.isFinite(entry.duration)&&entry.duration>0)resolve(entry.duration);
           else{entry.error='Duração inválida';reject(new Error('Duração inválida em '+file.name+'.'))}
         };
         probe.onerror=()=>{
           entry.error='Falha ao ler metadados';
-          probe.onloadedmetadata=null;probe.onerror=null;
-          URL.revokeObjectURL(probeUrl);
           renderVideoLibrary();
           reject(new Error('Não foi possível ler os metadados de '+file.name+'.'));
         };
-        probe.src=probeUrl;
+        probe.src=entry.url;
       });
       entry.ready.catch(()=>{});
     });
@@ -1046,7 +1051,10 @@ DURATION: 1`;
   function deleteVideo(id){
     const i=state.videos.findIndex(v=>v.id===id);if(i<0)return;
     if(state.activeVideoId===id)stopVideoClip();
-    URL.revokeObjectURL(state.videos[i].url);
+    const clip=state.videos[i];
+    URL.revokeObjectURL(clip.url);
+    if(clip.element){clip.element.pause();clip.element.removeAttribute('src');clip.element.load()}
+    if(state.activeVideo===clip.element)state.activeVideo=null;
     state.videos.splice(i,1);renderVideoLibrary();
   }
   function openVideoModal(){$('video-modal').classList.add('open');renderVideoLibrary()}
