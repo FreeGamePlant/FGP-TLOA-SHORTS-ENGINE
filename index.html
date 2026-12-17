@@ -151,7 +151,11 @@
     const motion=state.masterMotion;
     if(!motion)return masterTargetX(state.masterDirection,w);
     const p=masterMotionProgress(motion,now);
-    if(p>=1){state.masterMotion=null;return motion.toX}
+    if(p>=1){
+      state.masterMotion=null;
+      if(motion.kind==='exit'){state.masterVisible=false;state.masterOnStage=false}
+      return motion.toX
+    }
     return motion.fromX+(motion.toX-motion.fromX)*masterMotionEase(p);
   }
   function applyMasterEvent(event){
@@ -159,9 +163,13 @@
       state.masterVisible=true;
       selectMasterExpression('silent','normal');
     }else if(event.action==='ocult'){
-      state.masterVisible=false;
-      state.masterOnStage=false;
-      state.masterMotion=null;
+      const now=performance.now(),{w}=masterImageSize();
+      const fromX=masterCurrentX(now,w);
+      const toX=state.masterDirection==='ESC'?-w-100:1080+100;
+      state.masterSubtitle='';
+      state.masterSpeaking=false;
+      state.masterMotion={fromX,toX,start:now,duration:480,kind:'exit'};
+      state.masterVisible=true;
     }else if(event.action==='direction'){
       const now=performance.now(),{w}=masterImageSize();
       const fromX=masterCurrentX(now,w);
@@ -656,8 +664,8 @@ DURATION: 1`;
       const p=masterMotionProgress(motion,now);
       const speed=Math.sin(Math.PI*p);
       const braking=motion.kind==='enter'?(1-p):speed;
-      stretchX+=.16*braking;
-      stretchY-=.09*braking;
+      stretchX+=(motion.kind==='exit'?.22:.16)*braking;
+      stretchY-=(motion.kind==='exit'?.13:.09)*braking;
     }
     if(state.masterMode==='ask'){
       const talkElapsed=Math.max(0,now-state.masterAnimStart);
@@ -784,7 +792,7 @@ DURATION: 1`;
       }
       if(line==='MASTERFLOWER.OCULT'){
         if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.OCULT só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
-        masterVisible=false;masterOnStage=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
+        masterVisible=false;masterOnStage=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:true,duration:.48,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.SUBTITLE:')){
         if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.SUBTITLE só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
