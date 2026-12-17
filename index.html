@@ -719,7 +719,7 @@ DURATION: 1`;
           if(videoId===null)issue(i,'Faltou VIDEO.ID dentro do bloco de vídeo.');
           else {
             const clip=videoById.get(String(videoId));
-            timeline[timeline.length-1].videoId=videoId;
+            if(videoEventIndex!==null)timeline[videoEventIndex].videoId=videoId;
             if(!clip||!Number.isFinite(clip.duration)||clip.duration<=0)issue(i,'A duração do vídeo ID '+videoId+' ainda não está disponível. Aguarde o carregamento dos metadados e analise novamente.');
             else {
               const selectedDuration=videoDuration??clip.duration;
