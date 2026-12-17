@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
+  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -134,7 +134,7 @@
     if(event.action==='open'){state.masterVisible=true;selectMasterExpression('silent','normal')}
     else if(event.action==='ocult'){state.masterVisible=false}
     else if(event.action==='direction'){state.masterDirection=event.direction}
-    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;state.masterSubtitle=event.action==='ask'?(event.subtitle||''):'';selectMasterExpression(event.action,event.expression)}
+    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;state.masterSubtitle=event.action==='ask'?(event.subtitle||''):'';state.masterAnimStart=performance.now();selectMasterExpression(event.action,event.expression)}
     render();
   }
   const example = `SCENE: SUN
@@ -352,15 +352,14 @@ DURATION: 1`;
   function drawCaption(){
     const captionText=state.masterSubtitle||state.caption;
     if(!captionText)return;
-    const words=captionText.split(/\\s+/),lines=[];let line='';
-    ctx.font='bold 43px Arial';
-    for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>930&&line){lines.push(line);line=word}else line=test}
-    if(line)lines.push(line);
-    const shown=lines.slice(0,4),lineH=58,pad=28,h=shown.length*lineH+pad*2,y=1570-h/2;
-    ctx.fillStyle='#06111ee8';ctx.fillRect(55,y,970,h);
-    ctx.strokeStyle='#a7e3bd';ctx.lineWidth=5;ctx.strokeRect(55,y,970,h);
-    ctx.font='bold 43px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';
-    shown.forEach((txt,i)=>ctx.fillText(txt,540,y+pad+lineH*(i+.5)));
+    const words=captionText.split(/\\s+/),maxWidth=890;
+    let fontSize=40,lines=[];
+    const wrap=()=>{const out=[];let line='';ctx.font='bold '+fontSize+'px Arial';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){out.push(line);line=word}else line=test}if(line)out.push(line);return out};
+    lines=wrap();while(lines.length>5&&fontSize>29){fontSize-=2;lines=wrap()}
+    const lineH=Math.round(fontSize*1.32),pad=24,h=lines.length*lineH+pad*2,y=Math.max(1120,1510-h);
+    ctx.fillStyle='#06111ee8';ctx.fillRect(55,y,970,h);ctx.strokeStyle='#a7e3bd';ctx.lineWidth=5;ctx.strokeRect(55,y,970,h);
+    ctx.font='bold '+fontSize+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';
+    lines.forEach((txt,i)=>ctx.fillText(txt,540,y+pad+lineH*(i+.5)));
   }
   function orbitPoint(theta,rx,ry,rotation,tilt){
     const u=rx*Math.cos(theta),v=ry*Math.sin(theta);
@@ -449,11 +448,16 @@ DURATION: 1`;
   function drawMaster(){
     if(!state.masterVisible)return;
     if(!state.playing&&!state.recording&&!$('master-visible').checked)return;
-    const img=state.masterActiveImage||state.masterImage;if(!img)return;
-    const scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
-    const x=state.masterDirection==='ESC'?24:1080-w-24;
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(img,x,1920-h-24,w,h);
+    let img=state.masterActiveImage||state.masterImage;
+    if(state.masterMode==='ask'){
+      const key=normalizeExpression(state.masterExpression),silent=state.masterLibrary.silent.get(key);
+      const elapsed=Math.max(0,performance.now()-state.masterAnimStart);
+      if(silent&&(elapsed<320||Math.floor((elapsed-320)/170)%2===1))img=silent;
+    }
+    if(!img)return;
+    const scale=Math.min(1,510/img.width,640/img.height),w=img.width*scale,h=img.height*scale;
+    const x=state.masterDirection==='ESC'?18:1080-w-18;
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(img,x,1920-h+42,w,h);
   }
   function render(now=clock.time){
     ctx.imageSmoothingEnabled=false;
