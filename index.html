@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], activeVideo: null, activeVideoId: null, nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
+  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, masterOnStage: false, masterMotion: null, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], activeVideo: null, activeVideoId: null, nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -130,11 +130,57 @@
     $('master-status').textContent='Expressão ativa: '+mode+'.'+key;
     return true;
   }
+  function masterImageSize(){
+    const img=state.masterActiveImage||state.masterImage;
+    if(!img)return {w:550,h:690};
+    const scale=Math.min(1,550/img.width,690/img.height);
+    return {w:img.width*scale,h:img.height*scale};
+  }
+  function masterTargetX(direction,w){
+    return direction==='ESC'?18:1080-w-18;
+  }
+  function masterMotionProgress(motion,now){
+    if(!motion)return 1;
+    return clamp((now-motion.start)/motion.duration,0,1);
+  }
+  function masterMotionEase(p){
+    const c1=1.70158,c3=c1+1;
+    return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2);
+  }
+  function masterCurrentX(now,w){
+    const motion=state.masterMotion;
+    if(!motion)return masterTargetX(state.masterDirection,w);
+    const p=masterMotionProgress(motion,now);
+    if(p>=1){state.masterMotion=null;return motion.toX}
+    return motion.fromX+(motion.toX-motion.fromX)*masterMotionEase(p);
+  }
   function applyMasterEvent(event){
-    if(event.action==='open'){state.masterVisible=true;selectMasterExpression('silent','normal')}
-    else if(event.action==='ocult'){state.masterVisible=false}
-    else if(event.action==='direction'){state.masterDirection=event.direction}
-    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;state.masterSubtitle=event.action==='ask'?(event.subtitle||''):'';state.masterAnimStart=performance.now();selectMasterExpression(event.action,event.expression)}
+    if(event.action==='open'){
+      state.masterVisible=true;
+      selectMasterExpression('silent','normal');
+    }else if(event.action==='ocult'){
+      state.masterVisible=false;
+      state.masterOnStage=false;
+      state.masterMotion=null;
+    }else if(event.action==='direction'){
+      const now=performance.now(),{w}=masterImageSize();
+      const fromX=masterCurrentX(now,w);
+      const toX=masterTargetX(event.direction,w);
+      if(event.motion==='enter'){
+        const startX=event.direction==='DIR'?1080+90:-w-90;
+        state.masterMotion={fromX:startX,toX,start:now,duration:850,kind:'enter'};
+        state.masterVisible=true;
+        state.masterOnStage=true;
+      }else if(event.motion==='shift'&&Math.abs(fromX-toX)>1){
+        state.masterMotion={fromX,toX,start:now,duration:720,kind:'shift'};
+      }
+      state.masterDirection=event.direction;
+    }else if(event.action==='ask'||event.action==='silent'){
+      state.masterVisible=true;
+      state.masterSubtitle=event.action==='ask'?(event.subtitle||''):'';
+      state.masterAnimStart=performance.now();
+      selectMasterExpression(event.action,event.expression);
+    }
     render();
   }
   const example = `SCENE: SUN
@@ -412,7 +458,7 @@ DURATION: 1`;
     const lineHeight=Math.round(fontSize*1.28);
     const boxHeight=lines.length*lineHeight+padY*2;
     const x=(1080-boxWidth)/2;
-    const y=1370;
+    const y=1190;
 
     ctx.fillStyle='#06111ee8';
     ctx.fillRect(x,y,boxWidth,boxHeight);
@@ -511,7 +557,7 @@ DURATION: 1`;
       ctx.strokeText(stats,snap(x),snap(labelY+30*z));ctx.fillText(stats,snap(x),snap(labelY+30*z));
     });
   }
-  function drawMaster(){
+  function drawMaster(now=performance.now()){
     if(!state.masterVisible)return;
     if(!state.playing&&!state.recording&&!$('master-visible').checked)return;
     let img=state.masterActiveImage||state.masterImage;
@@ -521,9 +567,31 @@ DURATION: 1`;
       if(silent&&(elapsed<320||Math.floor((elapsed-320)/170)%2===1))img=silent;
     }
     if(!img)return;
-    const scale=Math.min(1,510/img.width,640/img.height),w=img.width*scale,h=img.height*scale;
-    const x=state.masterDirection==='ESC'?18:1080-w-18;
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(img,x,1920-h+42,w,h);
+    const scale=Math.min(1,550/img.width,690/img.height),w=img.width*scale,h=img.height*scale;
+    let x=masterCurrentX(now,w);
+    const motion=state.masterMotion;
+    let stretchX=1,stretchY=1;
+    if(motion){
+      const p=masterMotionProgress(motion,now);
+      const speed=Math.sin(Math.PI*p);
+      const braking=motion.kind==='enter'?(1-p):speed;
+      stretchX+=.16*braking;
+      stretchY-=.09*braking;
+    }
+    if(state.masterMode==='ask'){
+      const talkElapsed=Math.max(0,now-state.masterAnimStart);
+      const pulse=Math.sin(talkElapsed*.024);
+      stretchX*=1+.028*pulse;
+      stretchY*=1-.038*pulse;
+    }
+    const bottom=1920+42;
+    const centerX=x+w/2,centerY=bottom-h/2;
+    ctx.save();
+    ctx.translate(centerX,centerY);
+    ctx.scale(stretchX,stretchY);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(img,-w/2,-h/2,w,h);
+    ctx.restore();
   }
   function render(now=clock.time){
     ctx.imageSmoothingEnabled=false;
@@ -547,7 +615,7 @@ DURATION: 1`;
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
-    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE', pendingMasterSubtitle='';
+    let current=null, block=null, videoId=null, masterVisible=false, masterOnStage=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE', pendingMasterSubtitle='';
     const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
     const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
     const durationValue=(value)=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:null};
@@ -605,7 +673,7 @@ DURATION: 1`;
       }
       if(line==='MASTERFLOWER.OCULT'){
         if(block){issue(i,'MASTERFLOWER.OCULT deve ficar fora de blocos.');continue}
-        masterVisible=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
+        masterVisible=false;masterOnStage=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.SUBTITLE:')){
         if(block){issue(i,'MASTERFLOWER.SUBTITLE deve ficar fora de blocos.');continue}
@@ -618,7 +686,7 @@ DURATION: 1`;
         const m=line.match(/^MASTERFLOWER\.DIRECTION\s*:\s*(ESC|DIR)$/);
         if(block){issue(i,'MASTERFLOWER.DIRECTION deve ficar fora de blocos.');continue}
         if(!m){issue(i,'MASTERFLOWER.DIRECTION aceita somente ESC ou DIR.');continue}
-        masterDirection=m[1];timeline.push({type:'masterflower',action:'direction',direction:masterDirection,line:i+1});continue;
+        const nextDirection=m[1];const motion=!masterOnStage?'enter':(nextDirection!==masterDirection?'shift':'none');masterDirection=nextDirection;masterVisible=true;masterOnStage=true;timeline.push({type:'masterflower',action:'direction',direction:masterDirection,motion,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.ASK.')||line.startsWith('MASTERFLOWER.SILENT.')){
         const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.(.+?)\s*:\s*(\d+(?:\.\d+)?)$/u);
@@ -659,7 +727,7 @@ DURATION: 1`;
     if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
     state.scene=currentScene;state.totalDuration=timeline.reduce((sum,e)=>sum+(e.type==='duration'||e.type==='masterflower'||(e.type==='block-open'&&e.block==='VIDEO')?e.duration||0:0),0);
-    state.masterVisible=masterVisible;state.masterDirection=masterDirection;
+    state.masterVisible=masterVisible;state.masterDirection=masterDirection;state.masterOnStage=masterOnStage;state.masterMotion=null;
     const lastExpression=timeline.filter(item=>item.type==='masterflower'&&(item.action==='ask'||item.action==='silent')).at(-1);
     if(lastExpression)selectMasterExpression(lastExpression.action,lastExpression.expression);
     const lastMaster=timeline.filter(item=>item.type==='masterflower'&&['ask','silent','open','ocult','direction'].includes(item.action)).at(-1);
@@ -672,7 +740,7 @@ DURATION: 1`;
   function runTimeline(){
     if(!state.timeline.length){$('diagnostics').innerHTML='<span class="diagnostic-icon">i</span><span>Analise um roteiro antes de reproduzi-lo.</span>';return}
     if(state.playTimer)clearTimeout(state.playTimer);
-    state.masterVisible=false;state.whiteMoment=false;state.masterDirection='DIR';
+    state.masterVisible=false;state.masterOnStage=false;state.masterMotion=null;state.whiteMoment=false;state.masterDirection='DIR';
     selectMasterExpression('silent','normal');render();
     state.playing=true;$('play-timeline').textContent='■ Parar roteiro';
     let index=0;
@@ -706,7 +774,7 @@ DURATION: 1`;
     if(!window.MediaRecorder||!canvas.captureStream){$('render-status').textContent='Este navegador não oferece gravação de canvas. Use uma versão recente do Chrome ou Edge.';return}
     const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     if(!mime){$('render-status').textContent='Formato WebM não suportado neste navegador.';return}
-    state.recording=true;state.playing=true;state.elapsed=0;state.whiteMoment=false;state.caption='';state.atoms=[];state.bonds=[];state.scene='SPACE';state.masterVisible=false;render();
+    state.recording=true;state.playing=true;state.elapsed=0;state.whiteMoment=false;state.caption='';state.atoms=[];state.bonds=[];state.scene='SPACE';state.masterVisible=false;state.masterOnStage=false;state.masterMotion=null;render();
     const stream=canvas.captureStream(30),chunks=[];
     const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
