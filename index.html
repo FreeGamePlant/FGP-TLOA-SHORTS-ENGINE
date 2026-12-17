@@ -137,32 +137,165 @@
     else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;selectMasterExpression(event.action,event.expression)}
     render();
   }
-  const example = `GRAFHICA.OPEN
+  const example = `SCENE: SUN
+CAPTION: Você sabia que o elemento mais abundante do universo também é o principal combustível das estrelas?
+MASTERFLOWER.OPEN
+MASTERFLOWER.DIRECTION: DIR
+MASTERFLOWER.ASK.apontando_pra_cima: 3
+MASTERFLOWER.SILENT.normal: 1
+DURATION: 2
 
-ATOM.NAME: Oxigenio
-ATOM.P: 8
-ATOM.N: 8
-ATOM.E: 8
+SCENE: SPACE
+CAPTION: HIDROGÊNIO! O primeiro elemento da tabela periódica!
+MASTERFLOWER.ASK.normal: 3
+MASTERFLOWER.SILENT.braços_cruzados: 1
+DURATION: 2
+
+SCENE: ISOTOPE
+CAPTION: Seu número atômico é 1. Isso significa que todo átomo de Hidrogênio possui exatamente um próton!
+GRAFHICA.OPEN
+ATOM.NAME: Hidrogenio
+ATOM.P: 1
+ATOM.N: 0
+ATOM.E: 1
 ATOM.POS: 0,0
 ATOM.ZOOM: 0.72
+GRAFHICA.CLOSE
+DURATION: 5
 
+SCENE: MOLECULE
+CAPTION: Seu símbolo é H. Simples assim!
+DURATION: 4
+
+CAPTION: Na versão mais comum, ele possui um próton e um elétron. E nenhum nêutron! Mas existem outras versões...
+GRAFHICA.OPEN
+ATOM.NAME: Protio
+ATOM.P: 1
+ATOM.N: 0
+ATOM.E: 1
+ATOM.POS: -250,0
+ATOM.ZOOM: 0.42
+ATOM.NAME: Deuterio
+ATOM.P: 1
+ATOM.N: 1
+ATOM.E: 1
+ATOM.POS: 0,0
+ATOM.ZOOM: 0.42
+ATOM.NAME: Tritio
+ATOM.P: 1
+ATOM.N: 2
+ATOM.E: 1
+ATOM.POS: 250,0
+ATOM.ZOOM: 0.42
+GRAFHICA.CLOSE
+DURATION: 6
+
+SCENE: SPACE
+CAPTION: Em condições ambientes, o Hidrogênio é um gás incolor, inodoro e altamente inflamável.
+DURATION: 5
+
+SCENE: MOLECULE
+CAPTION: Ele também costuma formar moléculas com dois átomos: H₂!
+GRAFHICA.OPEN
 ATOM.NAME: HidrogenioA
 ATOM.P: 1
 ATOM.N: 0
 ATOM.E: 1
-ATOM.POS: -180,-100
-ATOM.ZOOM: 0.42
-
+ATOM.POS: -115,0
+ATOM.ZOOM: 0.48
 ATOM.NAME: HidrogenioB
 ATOM.P: 1
 ATOM.N: 0
 ATOM.E: 1
-ATOM.POS: 180,-100
-ATOM.ZOOM: 0.42
+ATOM.POS: 115,0
+ATOM.ZOOM: 0.48
+ATOM.STRING: HidrogenioA, HidrogenioB
+ATOM.WEB: HidrogenioA, 1, HidrogenioB
+GRAFHICA.CLOSE
+DURATION: 6
 
-ATOM.STRING: Oxigenio, HidrogenioA, HidrogenioB
-ATOM.WEB: Oxigenio, 1, HidrogenioA, HidrogenioB
-GRAFHICA.CLOSE`;
+SCENE: INDUSTRY
+CAPTION: É utilizado na produção de amônia, em processos industriais e em células a combustível.
+DURATION: 5
+
+SCENE: SUN
+CAPTION: E nas estrelas... participa das reações que liberam energia!
+DURATION: 5
+
+SCENE: WATER
+CAPTION: Está presente na água, em inúmeras moléculas dos seres vivos e por todo o universo.
+DURATION: 5
+
+SCENE: SUN
+CAPTION: Até o Sol possui Hidrogênio em abundância!
+MASTERFLOWER.ASK.normal: 3
+MASTERFLOWER.SILENT.tomando_cafe: 1
+DURATION: 2
+
+SCENE: ISOTOPE
+CAPTION: Mas existe um detalhe: nem todo Hidrogênio é exatamente igual! Isso acontece por causa dos seus isótopos!
+MASTERFLOWER.ASK.apontando_pra_cima: 3
+MASTERFLOWER.SILENT.normal: 1
+DURATION: 2
+
+CAPTION: Prótio: um próton e nenhum nêutron. Deutério: um próton e um nêutron. Trítio: um próton e dois nêutrons!
+GRAFHICA.OPEN
+ATOM.NAME: Protio
+ATOM.P: 1
+ATOM.N: 0
+ATOM.E: 1
+ATOM.POS: -250,0
+ATOM.ZOOM: 0.42
+ATOM.NAME: Deuterio
+ATOM.P: 1
+ATOM.N: 1
+ATOM.E: 1
+ATOM.POS: 0,0
+ATOM.ZOOM: 0.42
+ATOM.NAME: Tritio
+ATOM.P: 1
+ATOM.N: 2
+ATOM.E: 1
+ATOM.POS: 250,0
+ATOM.ZOOM: 0.42
+GRAFHICA.CLOSE
+DURATION: 7
+
+SCENE: FUSION
+CAPTION: Prótio e Deutério são estáveis. Já o Trítio é radioativo e se transforma em Hélio-3 com o tempo.
+DURATION: 6
+
+SCENE: FUSION
+CAPTION: Deutério e Trítio também são importantes para pesquisas sobre fusão nuclear!
+DURATION: 5
+
+SCENE: WATER
+CAPTION: O Prótio é o mais abundante, o Deutério aparece naturalmente na água e o Trítio existe em quantidades muito pequenas, podendo também ser produzido artificialmente.
+DURATION: 7
+
+SCENE: ISOTOPE
+CAPTION: Os três continuam sendo Hidrogênio! O que muda é a quantidade de nêutrons. É como se fossem três versões da mesma família!
+MASTERFLOWER.ASK.braços_cruzados: 3
+MASTERFLOWER.SILENT.normal: 1
+DURATION: 2
+
+SCENE: SUN
+CAPTION: Isso não é só sobre o combustível das estrelas, é também...
+MASTERFLOWER.OPEN
+MASTERFLOWER.DIRECTION: DIR
+MASTERFLOWER.ASK.normal: 2
+WHITE.MOMENT.OPEN
+WHITE.MOMENT.CLOSE
+SCENE: SPACE
+CAPTION: QUÍMICA!
+MASTERFLOWER.SILENT.apontando_pra_cima: 2
+DURATION: 2
+
+SCENE: SUN
+CAPTION: Me segue aí antes que o Sol descubra que eu sou feito de matéria e tente me transformar em combustível!
+MASTERFLOWER.ASK.apontando_pra_cima: 4
+MASTERFLOWER.OCULT
+DURATION: 1`;
   // Renderização pixel art aprimorada: partículas volumétricas, elétrons vermelhos e escala individual.
   const PIXEL = 4;
   const clock = { time: 0, last: 0 };
