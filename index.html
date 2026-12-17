@@ -510,7 +510,7 @@ DURATION: 1`;
         issue(i,'GRAFHICA.DURATION foi removido. Use DURATION: segundos para um intervalo universal.');continue;
       }
       if(line.startsWith('SCENE:')){
-        const m=line.match(/^SCENE\\s*:\\s*(SPACE|SUN|WATER|STAR|INDUSTRY|FUSION|MOLECULE|ISOTOPE)$/);
+        const m=line.match(/^SCENE\s*:\s*(SPACE|SUN|WATER|STAR|INDUSTRY|FUSION|MOLECULE|ISOTOPE)$/);
         if(block){issue(i,'SCENE deve ser declarado fora de blocos.');continue}
         if(!m){issue(i,'SCENE aceita SPACE, SUN, WATER, STAR, INDUSTRY, FUSION, MOLECULE ou ISOTOPE.');continue}
         currentScene=m[1];timeline.push({type:'scene',scene:currentScene,line:i+1});continue;
