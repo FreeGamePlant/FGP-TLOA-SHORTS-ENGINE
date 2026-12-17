@@ -1010,7 +1010,7 @@ DURATION: 1`;
   }
   function updateAssetCount(){$('asset-summary').textContent=(state.masterFiles.length+(state.backgroundImage?1:0)+state.videos.length)+' arquivo(s) carregado(s) nesta sessão.'}
   function renderVideoLibrary(){
-    const html=state.videos.map(v=>'<div class="video-row"><div class="video-meta"><strong>VIDEO.ID: '+v.id+' · '+v.name.replace(/[&<>"]/g,'')+'</strong><small>'+(v.duration?v.duration.toFixed(2)+' s':'Lendo duração...')+'</small></div><button class="delete-video" type="button" data-delete-video="'+v.id+'">Excluir</button></div>').join('');
+    const html=state.videos.map(v=>'<div class="video-row"><div class="video-meta"><strong>VIDEO.ID: '+v.id+' · '+v.name.replace(/[&<>"]/g,'')+'</strong><small>'+(Number.isFinite(v.duration)&&v.duration>0?v.duration.toFixed(2)+' s':v.error||'Lendo duração...')+'</small></div><button class="delete-video" type="button" data-delete-video="'+v.id+'">Excluir</button></div>').join('');
     $('video-assets').innerHTML=html||'<span class="muted">Nenhum vídeo importado.</span>';$('video-modal-list').innerHTML=html||'<p class="muted">Não há vídeos para excluir.</p>';
     $('asset-summary').textContent=(state.masterFiles.length+(state.backgroundImage?1:0)+state.videos.length)+' arquivo(s) carregado(s) nesta sessão.';
   }
@@ -1023,6 +1023,7 @@ DURATION: 1`;
       entry.ready=new Promise((resolve,reject)=>{
         probe.onloadedmetadata=()=>{
           entry.duration=Number.isFinite(probe.duration)?probe.duration:null;
+          probe.onloadedmetadata=null;probe.onerror=null;
           URL.revokeObjectURL(probeUrl);
           probe.removeAttribute('src');probe.load();
           renderVideoLibrary();
@@ -1031,6 +1032,7 @@ DURATION: 1`;
         };
         probe.onerror=()=>{
           entry.error='Falha ao ler metadados';
+          probe.onloadedmetadata=null;probe.onerror=null;
           URL.revokeObjectURL(probeUrl);
           renderVideoLibrary();
           reject(new Error('Não foi possível ler os metadados de '+file.name+'.'));
