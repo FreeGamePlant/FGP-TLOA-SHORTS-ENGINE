@@ -358,16 +358,74 @@ DURATION: 1`;
     }
   }
   function drawCaption(){
-    const captionText=state.masterSubtitle||state.caption;
+    const captionText=String(state.masterSubtitle||state.caption||'').trim();
     if(!captionText)return;
-    const words=captionText.split(/\\s+/),maxWidth=890;
+
+    const maxBoxWidth=970,maxTextWidth=910,padX=30,padY=22;
     let fontSize=40,lines=[];
-    const wrap=()=>{const out=[];let line='';ctx.font='bold '+fontSize+'px Arial';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){out.push(line);line=word}else line=test}if(line)out.push(line);return out};
-    lines=wrap();while(lines.length>5&&fontSize>29){fontSize-=2;lines=wrap()}
-    const lineH=Math.round(fontSize*1.32),pad=24,h=lines.length*lineH+pad*2,y=Math.max(1120,1510-h);
-    ctx.fillStyle='#06111ee8';ctx.fillRect(55,y,970,h);ctx.strokeStyle='#a7e3bd';ctx.lineWidth=5;ctx.strokeRect(55,y,970,h);
-    ctx.font='bold '+fontSize+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';
-    lines.forEach((txt,i)=>ctx.fillText(txt,540,y+pad+lineH*(i+.5)));
+
+    const wrapText=()=>{
+      const result=[];
+      ctx.font='bold '+fontSize+'px Arial';
+      const paragraphs=captionText.split(/\r?\n/);
+
+      for(const paragraph of paragraphs){
+        const words=paragraph.trim().split(/\s+/).filter(Boolean);
+        if(!words.length){result.push('');continue}
+        let line='';
+
+        for(const word of words){
+          if(ctx.measureText(word).width>maxTextWidth){
+            if(line){result.push(line);line=''}
+            let fragment='';
+            for(const char of Array.from(word)){
+              const test=fragment+char;
+              if(ctx.measureText(test).width>maxTextWidth&&fragment){
+                result.push(fragment);
+                fragment=char;
+              }else fragment=test;
+            }
+            line=fragment;
+            continue;
+          }
+
+          const test=line?line+' '+word:word;
+          if(ctx.measureText(test).width>maxTextWidth&&line){
+            result.push(line);
+            line=word;
+          }else line=test;
+        }
+        if(line)result.push(line);
+      }
+      return result.length?result:[''];
+    };
+
+    lines=wrapText();
+    while(lines.length>6&&fontSize>32){
+      fontSize-=2;
+      lines=wrapText();
+    }
+
+    ctx.font='bold '+fontSize+'px Arial';
+    const widestLine=Math.max(0,...lines.map(line=>ctx.measureText(line).width));
+    const boxWidth=Math.min(maxBoxWidth,Math.max(190,Math.ceil(widestLine+padX*2)));
+    const lineHeight=Math.round(fontSize*1.28);
+    const boxHeight=lines.length*lineHeight+padY*2;
+    const x=(1080-boxWidth)/2;
+    const y=Math.max(1000,1510-boxHeight);
+
+    ctx.fillStyle='#06111ee8';
+    ctx.fillRect(x,y,boxWidth,boxHeight);
+    ctx.strokeStyle='#a7e3bd';
+    ctx.lineWidth=5;
+    ctx.strokeRect(x,y,boxWidth,boxHeight);
+
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillStyle='#ffffff';
+    lines.forEach((line,index)=>{
+      ctx.fillText(line,540,y+padY+lineHeight*(index+.5),maxTextWidth);
+    });
   }
   function orbitPoint(theta,rx,ry,rotation,tilt){
     const u=rx*Math.cos(theta),v=ry*Math.sin(theta);
