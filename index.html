@@ -861,7 +861,7 @@ DURATION: 1`;
   }
   function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
   async function waitForVideosReady(decode=false){
-    const ids=[...new Set(state.timeline.filter(event=>event.type==='block-open'&&event.block==='VIDEO').map(event=>Number(event.videoId)))];
+    const ids=[...new Set(state.timeline.filter(event=>event.type==='block-open'&&event.block==='VIDEO'&&Number.isFinite(Number(event.videoId))).map(event=>Number(event.videoId)))];
     const clips=ids.map(id=>state.videos.find(clip=>clip.id===id));
     if(clips.some(clip=>!clip))throw new Error('Um dos VIDEO.ID do roteiro não existe na biblioteca desta sessão.');
     await Promise.all(clips.map(async clip=>{
@@ -1033,12 +1033,14 @@ DURATION: 1`;
       entry.ready=new Promise((resolve,reject)=>{
         probe.onloadedmetadata=()=>{
           entry.duration=Number.isFinite(probe.duration)?probe.duration:null;
+          probe.onloadedmetadata=null;probe.onerror=null;
           renderVideoLibrary();
           if(Number.isFinite(entry.duration)&&entry.duration>0)resolve(entry.duration);
           else{entry.error='Duração inválida';reject(new Error('Duração inválida em '+file.name+'.'))}
         };
         probe.onerror=()=>{
           entry.error='Falha ao ler metadados';
+          probe.onloadedmetadata=null;probe.onerror=null;
           renderVideoLibrary();
           reject(new Error('Não foi possível ler os metadados de '+file.name+'.'));
         };
