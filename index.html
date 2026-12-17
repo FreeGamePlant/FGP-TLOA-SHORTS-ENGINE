@@ -45,7 +45,7 @@
         <div class="panel-heading"><div><p class="eyebrow">TLOA SCRIPT EDITOR</p><h2>Roteiro de produção</h2></div><button class="button button-quiet" id="example-script">Carregar exemplo</button></div>
         <div class="toolbar"><span class="language-pill">● TLOA SCRIPT · RASCUNHO</span><span class="editor-hint">Uma instrução por linha</span></div>
         <textarea id="script-input" spellcheck="false" autocomplete="off" autocorrect="off" placeholder='GRAFHICA: "TLOA"&#10;ATOM.NAME: HidrogenioA&#10;ATOM.P: 1&#10;ATOM.N: 0&#10;ATOM.E: 1&#10;ATOM.POS: 0,0'></textarea>
-        <div class="editor-footer"><p>Comandos: <code>GRAFHICA.OPEN/CLOSE</code>, <code>DURATION</code>, <code>WHITE.MOMENT.OPEN/CLOSE</code>, <code>MASTERFLOWER.OPEN/OCULT</code>, <code>MASTERFLOWER.ASK/SILENT</code>, <code>MASTERFLOWER.DIRECTION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.ZOOM</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
+        <div class="editor-footer"><p>Comandos: <code>MASTERFLOWER.SUBTITLE</code>, <code>GRAFHICA.OPEN/CLOSE</code>, <code>DURATION</code>, <code>WHITE.MOMENT.OPEN/CLOSE</code>, <code>MASTERFLOWER.OPEN/OCULT</code>, <code>MASTERFLOWER.ASK/SILENT</code>, <code>MASTERFLOWER.DIRECTION</code>, <code>VIDEO.OPEN/CLOSE</code>, <code>VIDEO.ID</code>, <code>ATOM.NAME</code>, <code>ATOM.P</code>, <code>ATOM.N</code>, <code>ATOM.E</code>, <code>ATOM.POS</code>, <code>ATOM.ZOOM</code>, <code>ATOM.STRING</code> e <code>ATOM.WEB</code>. A engine representa o que o roteiro solicitar.</p><button class="button button-primary" id="analyze-script">Analisar comandos</button></div>
         <div class="diagnostics" id="diagnostics" role="status" aria-live="polite"><span class="diagnostic-icon">i</span><span>Editor pronto. Aguardando roteiro.</span></div>
       </section>
       <section class="panel">
@@ -57,7 +57,7 @@
             <div class="stat-grid"><div class="stat-card"><small>ÁTOMOS</small><strong id="atom-count">0</strong></div><div class="stat-card"><small>LIGAÇÕES</small><strong id="bond-count">0</strong></div></div>
             <div class="asset-card"><span class="asset-icon">✿</span><div><strong>MASTER FLOWER DINÂMICO</strong><p id="master-status">Biblioteca integrada: ASK e SILENT. Use os comandos do roteiro para selecionar expressões.</p></div></div>
             <div class="asset-card"><span class="asset-icon">▧</span><div><strong>CAMADA DE FUNDO</strong><p id="background-status">Sem fundo personalizado — prévia em modo gráfico.</p></div></div>
-            <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Renderize o roteiro analisado diretamente do canvas. O teste exporta vídeo WebM silencioso, sem precisar dos clipes do Veo.</p><button class="button button-export" id="export-video">◈ Renderizar vídeo de teste</button><div class="render-progress"><span id="render-progress"></span></div><small class="export-footnote" id="render-status">A narração pode ser adicionada posteriormente. WebM é o formato de teste nesta etapa.</small></div>
+            <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Renderize o roteiro analisado diretamente do canvas. O teste exporta vídeo WebM silencioso, sem precisar dos clipes do Veo.</p><button class="button button-export" id="export-video">◈ Renderizar vídeo de teste</button><div class="render-progress"><span id="render-progress"></span></div><small class="export-footnote" id="render-status">As legendas do Master Flower vêm de MASTERFLOWER.SUBTITLE e acompanham a duração de ASK. A dublagem será adicionada no CapCut. WebM é o formato de teste nesta etapa.</small></div>
           </div>
         </div>
       </section>
@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
+  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -134,7 +134,7 @@
     if(event.action==='open'){state.masterVisible=true;selectMasterExpression('silent','normal')}
     else if(event.action==='ocult'){state.masterVisible=false}
     else if(event.action==='direction'){state.masterDirection=event.direction}
-    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;selectMasterExpression(event.action,event.expression)}
+    else if(event.action==='ask'||event.action==='silent'){state.masterVisible=true;state.masterSubtitle=event.action==='ask'?(event.subtitle||''):'';selectMasterExpression(event.action,event.expression)}
     render();
   }
   const example = `SCENE: SUN
@@ -350,8 +350,9 @@ DURATION: 1`;
     }
   }
   function drawCaption(){
-    if(!state.caption)return;
-    const words=state.caption.split(/\\s+/),lines=[];let line='';
+    const captionText=state.masterSubtitle||state.caption;
+    if(!captionText)return;
+    const words=captionText.split(/\\s+/),lines=[];let line='';
     ctx.font='bold 43px Arial';
     for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>930&&line){lines.push(line);line=word}else line=test}
     if(line)lines.push(line);
@@ -476,7 +477,7 @@ DURATION: 1`;
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
-    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE';
+    let current=null, block=null, videoId=null, masterVisible=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE', pendingMasterSubtitle='';
     const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
     const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
     const durationValue=(value)=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:null};
@@ -536,6 +537,13 @@ DURATION: 1`;
         if(block){issue(i,'MASTERFLOWER.OCULT deve ficar fora de blocos.');continue}
         masterVisible=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
       }
+      if(line.startsWith('MASTERFLOWER.SUBTITLE:')){
+        if(block){issue(i,'MASTERFLOWER.SUBTITLE deve ficar fora de blocos.');continue}
+        const text=line.slice(line.indexOf(':')+1).trim();
+        if(!text){issue(i,'MASTERFLOWER.SUBTITLE não pode ficar vazio.');continue}
+        if(pendingMasterSubtitle){issue(i,'Já existe uma legenda aguardando uma fala MASTERFLOWER.ASK.');continue}
+        pendingMasterSubtitle=text;continue;
+      }
       if(line.startsWith('MASTERFLOWER.DIRECTION')){
         const m=line.match(/^MASTERFLOWER\.DIRECTION\s*:\s*(ESC|DIR)$/);
         if(block){issue(i,'MASTERFLOWER.DIRECTION deve ficar fora de blocos.');continue}
@@ -550,7 +558,9 @@ DURATION: 1`;
         if(!masterVisible){issue(i,'Master Flower está oculto. Use MASTERFLOWER.OPEN antes de ASK ou SILENT.');continue}
         if(!MASTER_ASSETS.some(([mode,name])=>mode===action&&normalizeExpression(name)===normalizeExpression(expression))){issue(i,'Expressão não encontrada na pasta masterflower/'+action+': '+expression+'.');continue}
         masterSpeaking=action==='ask';
-        timeline.push({type:'masterflower',action,expression,duration:Number(m[3]),visible:true,direction:masterDirection,line:i+1});continue;
+        const subtitle=action==='ask'?pendingMasterSubtitle:'';
+        if(action==='ask')pendingMasterSubtitle='';
+        timeline.push({type:'masterflower',action,expression,duration:Number(m[3]),visible:true,direction:masterDirection,subtitle,line:i+1});continue;
       }
       if(line.startsWith('VIDEO.ID')){
         const m=line.match(/^VIDEO\.ID\s*:\s*(\d+)$/);
@@ -575,6 +585,7 @@ DURATION: 1`;
       }else if(line.startsWith('VIDEO.')||line.startsWith('GRAFHICA.')||line.startsWith('WHITE.MOMENT.')||line.startsWith('MASTERFLOWER.'))issue(i,'Comando fora de contexto ou desconhecido: '+line.split(':')[0]+'.');
       else issue(i,'Linha ou comando não reconhecido: '+line+'.');
     }
+    if(pendingMasterSubtitle)issue(rawLines.length-1,'MASTERFLOWER.SUBTITLE precisa ser seguido por MASTERFLOWER.ASK.');
     if(block)issue(rawLines.length-1,'Faltou '+block+'.CLOSE antes do fim do roteiro.');
     state.atoms=[...atoms.values()].map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=webs;state.timeline=timeline;
     state.scene=currentScene;state.totalDuration=timeline.reduce((sum,e)=>sum+(e.type==='duration'||e.type==='masterflower'?e.duration||0:0),0);
@@ -600,7 +611,7 @@ DURATION: 1`;
       if(!state.playing)return;
       if(index>=state.timeline.length){finish();return}
       const event=state.timeline[index++];
-      if(event.type==='masterflower'){applyMasterEvent(event);if(event.duration){state.playTimer=setTimeout(advance,event.duration*1000);return}}
+      if(event.type==='masterflower'){applyMasterEvent(event);if(event.duration){state.playTimer=setTimeout(()=>{if(event.action==='ask'){state.masterSubtitle='';render()}advance()},event.duration*1000);return}}
       else if(event.type==='duration'){state.playTimer=setTimeout(advance,event.duration*1000);return}
       else if(event.type==='scene'){state.scene=event.scene}
       else if(event.type==='caption'){state.caption=event.text}
@@ -652,6 +663,7 @@ DURATION: 1`;
             await wait(dt);elapsed+=dt/1000;
             $('render-progress').style.width=(state.totalDuration?Math.min(100,elapsed/state.totalDuration*100):0)+'%';
           }
+          if(e.type==='masterflower'&&e.action==='ask'){state.masterSubtitle='';render()}
         }
       }
       if(state.recording)await wait(180);
