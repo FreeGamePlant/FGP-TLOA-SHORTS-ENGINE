@@ -27,7 +27,7 @@
     <a class="brand" href="./" aria-label="FGP TLOA Shorts Engine">
       <span class="brand-mark">FGP</span><span class="brand-copy"><strong>TLOA SHORTS ENGINE</strong><small>FREE GAME PLANT · ATOMIC MEDIA WORKSHOP</small></span>
     </a>
-    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.4.0</span></div>
+    <div class="top-status"><span class="status-dot"></span><span>PRODUCTION ENGINE</span><span class="version">v0.7.0</span></div>
   </header>
   <section class="hero">
     <div class="hero-copy"><p class="eyebrow">FGP AUDIOVISUAL SYSTEM · THE LIFE OF ATOMS</p><h1>Ciência em camadas.<br><span>Átomos em cena.</span></h1><p>Monte cenas, combine fundos, dê vida ao Master Flower e construa representações gráficas dos átomos — tudo em um único estúdio vertical.</p></div>
@@ -446,7 +446,8 @@ DURATION: 1`;
     });
   }
   function drawMaster(){
-    if(!$('master-visible').checked||!state.masterVisible)return;
+    if(!state.masterVisible)return;
+    if(!state.playing&&!state.recording&&!$('master-visible').checked)return;
     const img=state.masterActiveImage||state.masterImage;if(!img)return;
     const scale=Math.min(1,420/img.width,520/img.height),w=img.width*scale,h=img.height*scale;
     const x=state.masterDirection==='ESC'?24:1080-w-24;
