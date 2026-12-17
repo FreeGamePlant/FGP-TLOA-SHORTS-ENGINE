@@ -57,7 +57,7 @@
             <div class="stat-grid"><div class="stat-card"><small>ÁTOMOS</small><strong id="atom-count">0</strong></div><div class="stat-card"><small>LIGAÇÕES</small><strong id="bond-count">0</strong></div></div>
             <div class="asset-card"><span class="asset-icon">✿</span><div><strong>MASTER FLOWER DINÂMICO</strong><p id="master-status">Biblioteca integrada: ASK e SILENT. Use os comandos do roteiro para selecionar expressões.</p></div></div>
             <div class="asset-card"><span class="asset-icon">▧</span><div><strong>CAMADA DE FUNDO</strong><p id="background-status">Sem fundo personalizado — prévia em modo gráfico.</p></div></div>
-            <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Renderize o roteiro analisado diretamente do canvas. O teste exporta vídeo WebM silencioso, sem precisar dos clipes do Veo.</p><button class="button button-export" id="export-video">◈ Renderizar vídeo de teste</button><div class="render-progress"><span id="render-progress"></span></div><small class="export-footnote" id="render-status">As legendas do Master Flower vêm de MASTERFLOWER.SUBTITLE e acompanham a duração de ASK. A dublagem será adicionada no CapCut. WebM é o formato de teste nesta etapa.</small></div>
+            <div class="export-card"><div class="export-heading"><div><p class="eyebrow">RENDER PIPELINE</p><h3>Produção audiovisual</h3></div><span class="export-icon">◈</span></div><p>Renderize o roteiro analisado diretamente do canvas. A exportação WebM registra os vídeos importados usados em blocos VIDEO. O áudio dos clipes não é incluído.</p><button class="button button-export" id="export-video">◈ Renderizar vídeo de teste</button><div class="render-progress"><span id="render-progress"></span></div><small class="export-footnote" id="render-status">As legendas do Master Flower vêm de MASTERFLOWER.SUBTITLE e acompanham a duração de ASK. A dublagem será adicionada no CapCut. WebM é o formato de teste nesta etapa.</small></div>
           </div>
         </div>
       </section>
@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
+  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], activeVideo: null, activeVideoId: null, nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0 };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -320,6 +320,7 @@ DURATION: 1`;
   }
   function drawBase(){
     if(state.whiteMoment){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1080,1920);return}
+    if(state.activeVideo&&state.activeVideo.readyState>=2){const vw=state.activeVideo.videoWidth||1080,vh=state.activeVideo.videoHeight||1920,scale=Math.max(1080/vw,1920/vh),w=vw*scale,h=vh*scale;ctx.drawImage(state.activeVideo,(1080-w)/2,(1920-h)/2,w,h);return}
     const palettes={SPACE:['#071a3c','#0b2d63','#06152f'],SUN:['#301c35','#a54c38','#f4a64c'],WATER:['#062d4b','#087e9c','#041b38'],STAR:['#090e2b','#29245f','#080d25'],INDUSTRY:['#1c2632','#48515a','#111923'],FUSION:['#1d1238','#50307e','#090d2b'],MOLECULE:['#071a3c','#174b69','#06152f'],ISOTOPE:['#101b3c','#294c82','#09152e']};
     const p=palettes[state.scene]||palettes.SPACE,g=ctx.createLinearGradient(0,0,1080,1920);
     g.addColorStop(0,p[0]);g.addColorStop(.5,p[1]);g.addColorStop(1,p[2]);ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
@@ -327,6 +328,13 @@ DURATION: 1`;
     drawScenery();
   }
   function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(snap(x),snap(y),Math.ceil(w/PIXEL)*PIXEL,Math.ceil(h/PIXEL)*PIXEL)}
+  function startVideoClip(id){
+    const clip=state.videos.find(v=>v.id===Number(id));if(!clip)return false;
+    if(!state.activeVideo){state.activeVideo=document.createElement('video');state.activeVideo.muted=true;state.activeVideo.playsInline=true;state.activeVideo.preload='auto'}
+    state.activeVideo.pause();state.activeVideo.src=clip.url;state.activeVideo.currentTime=0;state.activeVideoId=clip.id;
+    const p=state.activeVideo.play();if(p&&p.catch)p.catch(err=>console.warn('Vídeo não iniciou:',err));return true;
+  }
+  function stopVideoClip(){if(state.activeVideo){state.activeVideo.pause();try{state.activeVideo.currentTime=0}catch(_){}}state.activeVideoId=null;render()}
   function drawScenery(){
     const t=clock.time;
     if(state.scene==='SPACE'||state.scene==='STAR'||state.scene==='FUSION'){
@@ -623,7 +631,7 @@ DURATION: 1`;
       else if(event.type==='block-open'&&event.block==='WHITE.MOMENT'){state.whiteMoment=true;render();requestAnimationFrame(()=>{if(state.playing)advance()});return}
       else if(event.type==='block-close'&&event.block==='WHITE.MOMENT'){state.whiteMoment=false;render()}
       else if(event.type==='block-open'&&event.block==='GRAFHICA'){$('scene-status').textContent='GRÁFICA TLOA'}
-      else if(event.type==='block-open'&&event.block==='VIDEO'){$('scene-status').textContent='BLOCO DE VÍDEO · PRÉVIA AINDA NÃO CONECTADA'}
+      else if(event.type==='block-open'&&event.block==='VIDEO'){$('scene-status').textContent='VÍDEO IMPORTADO · ID '+event.videoId;startVideoClip(event.videoId);if(event.duration){state.playTimer=setTimeout(()=>{stopVideoClip();advance()},event.duration*1000);return}}
       render();requestAnimationFrame(()=>{if(state.playing)advance()});
     };
     advance();
@@ -658,6 +666,8 @@ DURATION: 1`;
         else if(e.type==='duration')hold=e.duration;
         else if(e.type==='block-open'&&e.block==='WHITE.MOMENT'){state.whiteMoment=true;hold=.12}
         else if(e.type==='block-close'&&e.block==='WHITE.MOMENT')state.whiteMoment=false;
+        else if(e.type==='block-open'&&e.block==='VIDEO'){startVideoClip(e.videoId);hold=e.duration||0}
+        else if(e.type==='block-close'&&e.block==='VIDEO')stopVideoClip();
         render();
         if(hold>0){
           const start=performance.now();
@@ -668,12 +678,13 @@ DURATION: 1`;
             $('render-progress').style.width=(state.totalDuration?Math.min(100,elapsed/state.totalDuration*100):0)+'%';
           }
           if(e.type==='masterflower'&&e.action==='ask'){state.masterSubtitle='';render()}
+          if(e.type==='block-open'&&e.block==='VIDEO')stopVideoClip();
         }
       }
       if(state.recording)await wait(180);
     }catch(err){$('render-status').textContent='Falha na renderização: '+err.message}
     finally{
-      state.recording=false;state.playing=false;state.whiteMoment=false;render();
+      state.recording=false;state.playing=false;state.whiteMoment=false;stopVideoClip();render();
       if(recorder.state!=='inactive')recorder.stop();
       await stopped;stream.getTracks().forEach(t=>t.stop());
       if(chunks.length){const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TLOA-Hidrogenio-teste.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('render-status').textContent='Vídeo de teste exportado em WebM. Sem áudio; a narração será adicionada em outra etapa.'}
