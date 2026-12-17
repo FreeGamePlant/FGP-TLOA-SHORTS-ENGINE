@@ -807,7 +807,7 @@ DURATION: 1`;
         videoId=Number(m[1]);continue;
       }
       if(line.startsWith('VIDEO.DURATION')){
-        const m=line.match(/^VIDEO\.DURATION\\s*:\\s*(\\d+(?:\\.\\d+)?)$/);
+        const m=line.match(/^VIDEO\.DURATION\s*:\s*(\d+(?:\.\d+)?)$/);
         if(block!=='VIDEO'){issue(i,'VIDEO.DURATION só pode aparecer dentro de VIDEO.OPEN e VIDEO.CLOSE.');continue}
         if(!m||durationValue(m[1])===null){issue(i,'VIDEO.DURATION exige um valor positivo em segundos.');continue}
         if(videoDuration!==null){issue(i,'Cada bloco VIDEO aceita apenas um VIDEO.DURATION.');continue}
