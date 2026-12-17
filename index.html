@@ -409,7 +409,7 @@ DURATION: 1`;
     }
   }
   function drawAtoms(now){
-    if(!$('graphics-visible').checked)return;
+    if(!state.playing&&!state.recording&&!$('graphics-visible').checked)return;
     const byName=new Map(state.atoms.map(a=>[a.name,a]));
     // Ligações ficam atrás dos núcleos.
     state.bonds.forEach(b=>{
