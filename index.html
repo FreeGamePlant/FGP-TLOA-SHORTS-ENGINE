@@ -677,14 +677,21 @@ DURATION: 1`;
   function render(now=clock.time){
     ctx.imageSmoothingEnabled=false;
     drawBase();
-    if(!$('master-front').checked)drawMaster();
-    drawAtoms(now);
-    if($('master-front').checked)drawMaster();
+    const videoActive=state.activeVideoId!==null&&state.activeVideo&&state.activeVideo.readyState>=2;
+    if(videoActive){
+      // Durante um vídeo importado, ele é a base visual exclusiva:
+      // não desenha átomos/cartões sobre a gravação e mantém o Master Flower na frente.
+      drawMaster();
+    }else{
+      if(!$('master-front').checked)drawMaster();
+      drawAtoms(now);
+      if($('master-front').checked)drawMaster();
+    }
     drawCaption();
     $('atom-count').textContent=state.atoms.length;
     $('bond-count').textContent=state.bonds.reduce((n,b)=>n+b.targets.length,0);
-    $('stage-placeholder').classList.toggle('hidden',!!(state.atoms.length||state.backgroundImage||state.masterActiveImage||state.masterImage||state.whiteMoment));
-    $('scene-status').textContent=state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
+    $('stage-placeholder').classList.toggle('hidden',!!(videoActive||state.atoms.length||state.backgroundImage||state.masterActiveImage||state.masterImage||state.whiteMoment));
+    $('scene-status').textContent=videoActive?'VÍDEO IMPORTADO':state.atoms.length?'GRÁFICA TLOA ATIVA':'PRÉVIA DA COMPOSIÇÃO';
   }
   function animate(timestamp){
     if(!clock.last)clock.last=timestamp;
