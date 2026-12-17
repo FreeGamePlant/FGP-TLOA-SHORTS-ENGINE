@@ -197,7 +197,7 @@ GRAFHICA.CLOSE`;
   function drawScenery(){
     const t=clock.time;
     if(state.scene==='SPACE'||state.scene==='STAR'||state.scene==='FUSION'){
-      for(let i=0;i<65;i++){const x=(i*197+83)%1080,y=(i*313+47)%1500;pixelRect(x,y,((i%3)+1)*PIXEL,((i%3)+1)*PIXEL,i%4?'#d7edbbaa':'#ffffff'}
+      for(let i=0;i<65;i++){const x=(i*197+83)%1080,y=(i*313+47)%1500;pixelRect(x,y,((i%3)+1)*PIXEL,((i%3)+1)*PIXEL,i%4?'#d7edbbaa':'#ffffff')}
       if(state.scene==='SUN'||state.scene==='FUSION'){pixelBall(540,650,190,'#f5a642','#ffe3a0');pixelBall(540,650,150,'#ffd36d');}
     }else if(state.scene==='SUN'){
       pixelBall(540,690,230,'#f49b38','#ffda80');pixelBall(540,690,185,'#ffcf62');
@@ -497,35 +497,36 @@ GRAFHICA.CLOSE`;
     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     const stopped=new Promise(resolve=>{recorder.onstop=resolve});
     recorder.start(250);$('render-status').textContent='Renderizando vídeo silencioso…';
-    let eventIndex=0;const events=state.timeline;let elapsed=0;
-    const progress=()=>{$('render-progress').style.width=(state.totalDuration?Math.min(100,elapsed/state.totalDuration*100):0)+'%'};
+    const events=state.timeline;let elapsed=0;
     try{
-      while(eventIndex<events.length&&state.recording){
-        const e=events[eventIndex++];
+      for(const e of events){
+        if(!state.recording)break;
+        let hold=0;
         if(e.type==='scene')state.scene=e.scene;
         else if(e.type==='caption')state.caption=e.text;
         else if(e.type==='graphics'){state.atoms=e.atoms.map((a,i)=>({...a,phase:i*1.71,floatY:0}));state.bonds=e.bonds;state.scene=e.scene}
-        else if(e.type==='masterflower')applyMasterEvent(e);
-        else if(e.type==='block-open'&&e.block==='WHITE.MOMENT'){state.whiteMoment=true}
-        else if(e.type==='block-close'&&e.block==='WHITE.MOMENT'){state.whiteMoment=false}
-        else if(e.type==='duration'||(e.type==='masterflower'&&e.duration)){
-          const ms=e.duration*1000;const start=performance.now();
-          while(state.recording&&performance.now()-start<ms){
-            const part=Math.min(ms,performance.now()-start);elapsed+=Math.max(0,part-(elapsed%ms===0?0:0));
-            $('render-progress').style.width=(state.totalDuration?Math.min(100,(elapsed/state.totalDuration)*100):0)+'%';
-            await wait(80);
-          }
-          elapsed+=0;
-        }
+        else if(e.type==='masterflower'){applyMasterEvent(e);hold=e.duration||0}
+        else if(e.type==='duration')hold=e.duration;
+        else if(e.type==='block-open'&&e.block==='WHITE.MOMENT'){state.whiteMoment=true;hold=.12}
+        else if(e.type==='block-close'&&e.block==='WHITE.MOMENT')state.whiteMoment=false;
         render();
+        if(hold>0){
+          const start=performance.now();
+          while(state.recording){
+            const dt=Math.min(50,hold*1000-(performance.now()-start));
+            if(dt<=0)break;
+            await wait(dt);elapsed+=dt/1000;
+            $('render-progress').style.width=(state.totalDuration?Math.min(100,elapsed/state.totalDuration*100):0)+'%';
+          }
+        }
       }
-      await wait(150);
+      if(state.recording)await wait(180);
     }catch(err){$('render-status').textContent='Falha na renderização: '+err.message}
     finally{
       state.recording=false;state.playing=false;state.whiteMoment=false;render();
       if(recorder.state!=='inactive')recorder.stop();
       await stopped;stream.getTracks().forEach(t=>t.stop());
-      if(chunks.length){const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TLOA-Hidrogenio-teste.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('render-status').textContent='Vídeo de teste exportado em WebM. Sem áudio; narração será adicionada em outra etapa.'}
+      if(chunks.length){const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='TLOA-Hidrogenio-teste.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('render-status').textContent='Vídeo de teste exportado em WebM. Sem áudio; a narração será adicionada em outra etapa.'}
       $('render-progress').style.width='100%';
     }
   }
