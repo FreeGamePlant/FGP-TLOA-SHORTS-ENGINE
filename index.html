@@ -102,7 +102,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('preview-canvas'), ctx = canvas.getContext('2d');
-  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, masterOnStage: false, masterMotion: null, whiteMoment: false, playing: false, playTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], activeVideo: null, activeVideoId: null, nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0, mediabunnyPromise:null };
+  const state = { atoms: [], bonds: [], scene:'SPACE', caption:'', masterSubtitle:'', masterFiles: [], masterImage: null, masterActiveImage: null, masterLibrary: { ask: new Map(), silent: new Map() }, masterVisible: false, masterDirection: 'DIR', masterMode: 'silent', masterExpression: 'normal', masterRequested: null, masterAnimStart: 0, masterOnStage: false, masterMotion: null, whiteMoment: false, playing: false, playTimer: null, videoStopTimer: null, recording:false, backgroundImage: null, backgroundName: '', videos: [], activeVideo: null, activeVideoId: null, nextVideoId: 1, timeline: [], totalDuration:0, elapsed:0, mediabunnyPromise:null };
   const MASTER_ASSETS = [
     ['ask','apontando_pra_cima','masterflower/ask/apontando_pra_cima.png'],
     ['ask','braços_cruzados','masterflower/ask/braços_cruzados.png'],
@@ -419,7 +419,7 @@ DURATION: 1`;
     await video.play();
     return true;
   }
-  function stopVideoClip(){if(state.activeVideo){state.activeVideo.pause();try{state.activeVideo.currentTime=0}catch(_){}}state.activeVideoId=null;render()}
+  function stopVideoClip(){if(state.videoStopTimer){clearTimeout(state.videoStopTimer);state.videoStopTimer=null}if(state.activeVideo){state.activeVideo.pause();try{state.activeVideo.currentTime=0}catch(_){}}state.activeVideoId=null;render()}
   function drawScenery(){
     const t=clock.time;
     if(state.scene==='SPACE'||state.scene==='STAR'){
@@ -696,7 +696,7 @@ DURATION: 1`;
     const rawLines=$('script-input').value.split(/\r?\n/).map(line=>line.replace(/\s*\/\/erro de sintaxe\s*$/,''));
     const lines=rawLines.map(line=>line.replace(/\s*\/\/.*$/,'').trim());
     const atoms=new Map(), strings=[], webs=[], errors=[], annotations=new Set(), timeline=[];
-    let current=null, block=null, videoId=null, masterVisible=false, masterOnStage=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE', pendingMasterSubtitle='';
+    let current=null, block=null, videoId=null, videoDuration=null, videoEventIndex=null, masterVisible=false, masterOnStage=false, masterSpeaking=false, masterDirection='DIR', currentScene='SPACE', pendingMasterSubtitle='';
     const videoById=new Map(state.videos.map(v=>[String(v.id),v]));
     const issue=(index,message)=>{errors.push(message);annotations.add(Math.max(0,index))};
     const durationValue=(value)=>{const n=Number(value);return Number.isFinite(n)&&n>0?n:null};
@@ -705,9 +705,11 @@ DURATION: 1`;
       if(['GRAFHICA.OPEN','VIDEO.OPEN','WHITE.MOMENT.OPEN'].includes(line)){
         const type=line==='GRAFHICA.OPEN'?'GRAFHICA':line==='VIDEO.OPEN'?'VIDEO':'WHITE.MOMENT';
         if(block){issue(i,line+' não pode ser aberto enquanto '+block+' está aberto.');continue}
-        block=type;current=null;videoId=null;
+        block=type;current=null;videoId=null;videoDuration=null;
         if(type==='GRAFHICA'){atoms.clear();strings.length=0;webs.length=0}
-        timeline.push({type:'block-open',block:type,line:i+1});continue;
+        timeline.push({type:'block-open',block:type,line:i+1});
+        if(type==='VIDEO')videoEventIndex=timeline.length-1;
+        continue;
       }
       if(['GRAFHICA.CLOSE','VIDEO.CLOSE','WHITE.MOMENT.CLOSE'].includes(line)){
         const type=line==='GRAFHICA.CLOSE'?'GRAFHICA':line==='VIDEO.CLOSE'?'VIDEO':'WHITE.MOMENT';
@@ -718,7 +720,17 @@ DURATION: 1`;
             const clip=videoById.get(String(videoId));
             timeline[timeline.length-1].videoId=videoId;
             if(!clip||!Number.isFinite(clip.duration)||clip.duration<=0)issue(i,'A duração do vídeo ID '+videoId+' ainda não está disponível. Aguarde o carregamento dos metadados e analise novamente.');
-            else timeline[timeline.length-1].duration=clip.duration;
+            else {
+              const selectedDuration=videoDuration??clip.duration;
+              if(!Number.isFinite(selectedDuration)||selectedDuration<=0)issue(i,'VIDEO.DURATION precisa ser maior que zero.');
+              else if(selectedDuration>clip.duration+0.05)issue(i,'VIDEO.DURATION ('+selectedDuration.toFixed(2)+' s) ultrapassa a duração do arquivo ('+clip.duration.toFixed(2)+' s).');
+              else if(videoEventIndex!==null){
+                const videoEvent=timeline[videoEventIndex];
+                videoEvent.videoId=videoId;videoEvent.duration=Math.min(selectedDuration,clip.duration);
+                videoEvent.overlay=timeline.slice(videoEventIndex+1).some(item=>item.type==='masterflower');
+              }
+            }
+            videoEventIndex=null;
           }
         }
         if(type==='GRAFHICA'){
@@ -754,15 +766,15 @@ DURATION: 1`;
         timeline.push({type:'duration',duration:Number(m[1]),masterVisible,masterMode:'silent',line:i+1});continue;
       }
       if(line==='MASTERFLOWER.OPEN'){
-        if(block){issue(i,'MASTERFLOWER.OPEN deve ficar fora de blocos.');continue}
+        if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.OPEN só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
         masterVisible=true;timeline.push({type:'masterflower',action:'open',visible:true,line:i+1});continue;
       }
       if(line==='MASTERFLOWER.OCULT'){
-        if(block){issue(i,'MASTERFLOWER.OCULT deve ficar fora de blocos.');continue}
+        if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.OCULT só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
         masterVisible=false;masterOnStage=false;masterSpeaking=false;timeline.push({type:'masterflower',action:'ocult',visible:false,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.SUBTITLE:')){
-        if(block){issue(i,'MASTERFLOWER.SUBTITLE deve ficar fora de blocos.');continue}
+        if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.SUBTITLE só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
         const text=line.slice(line.indexOf(':')+1).trim();
         if(!text){issue(i,'MASTERFLOWER.SUBTITLE não pode ficar vazio.');continue}
         if(pendingMasterSubtitle){issue(i,'Já existe uma legenda aguardando uma fala MASTERFLOWER.ASK.');continue}
@@ -770,13 +782,13 @@ DURATION: 1`;
       }
       if(line.startsWith('MASTERFLOWER.DIRECTION')){
         const m=line.match(/^MASTERFLOWER\.DIRECTION\s*:\s*(ESC|DIR)$/);
-        if(block){issue(i,'MASTERFLOWER.DIRECTION deve ficar fora de blocos.');continue}
+        if(block&&block!=='VIDEO'){issue(i,'MASTERFLOWER.DIRECTION só pode ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
         if(!m){issue(i,'MASTERFLOWER.DIRECTION aceita somente ESC ou DIR.');continue}
         const nextDirection=m[1];const motion=!masterOnStage?'enter':(nextDirection!==masterDirection?'shift':'none');masterDirection=nextDirection;masterVisible=true;masterOnStage=true;timeline.push({type:'masterflower',action:'direction',direction:masterDirection,motion,line:i+1});continue;
       }
       if(line.startsWith('MASTERFLOWER.ASK.')||line.startsWith('MASTERFLOWER.SILENT.')){
         const m=line.match(/^MASTERFLOWER\.(ASK|SILENT)\.(.+?)\s*:\s*(\d+(?:\.\d+)?)$/u);
-        if(block){issue(i,'Comandos MASTERFLOWER devem ficar fora de blocos.');continue}
+        if(block&&block!=='VIDEO'){issue(i,'Comandos MASTERFLOWER só podem ficar dentro de VIDEO.OPEN ou fora de blocos.');continue}
         if(!m||durationValue(m[3])===null){issue(i,'Use MASTERFLOWER.ASK.EXPRESSAO: segundos ou MASTERFLOWER.SILENT.EXPRESSAO: segundos, com duração positiva.');continue}
         const action=m[1]==='ASK'?'ask':'silent',expression=m[2].trim();
         if(!masterVisible){issue(i,'Master Flower está oculto. Use MASTERFLOWER.OPEN antes de ASK ou SILENT.');continue}
@@ -793,6 +805,13 @@ DURATION: 1`;
         if(videoId!==null){issue(i,'Cada bloco VIDEO aceita apenas um VIDEO.ID.');continue}
         if(!videoById.has(m[1])){issue(i,'VIDEO.ID '+m[1]+' não existe na biblioteca desta sessão.');continue}
         videoId=Number(m[1]);continue;
+      }
+      if(line.startsWith('VIDEO.DURATION')){
+        const m=line.match(/^VIDEO\.DURATION\\s*:\\s*(\\d+(?:\\.\\d+)?)$/);
+        if(block!=='VIDEO'){issue(i,'VIDEO.DURATION só pode aparecer dentro de VIDEO.OPEN e VIDEO.CLOSE.');continue}
+        if(!m||durationValue(m[1])===null){issue(i,'VIDEO.DURATION exige um valor positivo em segundos.');continue}
+        if(videoDuration!==null){issue(i,'Cada bloco VIDEO aceita apenas um VIDEO.DURATION.');continue}
+        videoDuration=Number(m[1]);continue;
       }
       if(line.startsWith('ATOM.')){
         if(block!=='GRAFHICA'){issue(i,'Comandos ATOM.* precisam estar dentro de GRAFHICA.OPEN e GRAFHICA.CLOSE.');continue}
@@ -847,10 +866,16 @@ DURATION: 1`;
         $('scene-status').textContent='VÍDEO IMPORTADO · ID '+event.videoId;
         startVideoClip(event.videoId).then(()=>{
           if(!state.playing)return;
-          state.playTimer=setTimeout(()=>{stopVideoClip();advance()},event.duration*1000);
+          if(event.overlay){
+            state.videoStopTimer=setTimeout(()=>stopVideoClip(),event.duration*1000);
+            requestAnimationFrame(()=>{if(state.playing)advance()});
+          }else{
+            state.playTimer=setTimeout(()=>{stopVideoClip();advance()},event.duration*1000);
+          }
         }).catch(error=>{$('render-status').textContent=error.message;stopTimeline()});
         return;
       }
+      else if(event.type==='block-close'&&event.block==='VIDEO')stopVideoClip();
       render();requestAnimationFrame(()=>{if(state.playing)advance()});
     };
     advance();
@@ -960,7 +985,11 @@ DURATION: 1`;
         else if(e.type==='duration')hold=e.duration;
         else if(e.type==='block-open'&&e.block==='WHITE.MOMENT'){state.whiteMoment=true;hold=.12}
         else if(e.type==='block-close'&&e.block==='WHITE.MOMENT')state.whiteMoment=false;
-        else if(e.type==='block-open'&&e.block==='VIDEO'){await startVideoClip(e.videoId);hold=e.duration||0}
+        else if(e.type==='block-open'&&e.block==='VIDEO'){
+          await startVideoClip(e.videoId);
+          if(e.overlay)state.videoStopTimer=setTimeout(()=>stopVideoClip(),e.duration*1000);
+          else hold=e.duration||0;
+        }
         else if(e.type==='block-close'&&e.block==='VIDEO')stopVideoClip();
         render();
         if(hold>0){
